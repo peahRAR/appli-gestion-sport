@@ -22,4 +22,13 @@ export class ListsMember {
 
   @Column({ default: false })
   isParticipant: boolean;
+
+  // Moment où la personne a obtenu sa place (ordre de priorité entre pénalisés).
+  @Column({ type: 'timestamptz', nullable: true })
+  registered_at: Date | null;
+
+  // Renseigné quand la place vient d'une promotion depuis la liste d'attente
+  // (exemption de croix si moins de 5 h avant le cours).
+  @Column({ type: 'timestamptz', nullable: true })
+  promoted_at: Date | null;
 }

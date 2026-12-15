@@ -9,6 +9,7 @@ import { EventsModule } from 'src/events/events.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from '../users/users.module';
 import { PushNotificationsModule } from '../push-notifications/push-notifications.module';
+import { DisciplineModule } from '../discipline/discipline.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { PushNotificationsModule } from '../push-notifications/push-notification
     forwardRef(() => UsersModule),
     forwardRef(() => EventsModule),
     PushNotificationsModule,
+    DisciplineModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

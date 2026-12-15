@@ -7,6 +7,7 @@ import { ListsMember } from './lists-members/lists-member.entity';
 import { UsersModule } from './users/users.module';
 import { EventsModule } from './events/events.module';
 import { ListsMembersModule } from './lists-members/lists-members.module';
+import { DisciplineModule } from './discipline/discipline.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { AlertModule } from './alert/alert.module';
@@ -68,6 +69,7 @@ export class AppModule  {
         UsersModule,
         EventsModule,
         ListsMembersModule,
+        DisciplineModule,
         AuthModule,
         AdminModule,
         AlertModule,

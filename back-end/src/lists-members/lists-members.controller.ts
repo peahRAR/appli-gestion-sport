@@ -8,7 +8,11 @@ import {
   UseGuards,
   Request,
   ForbiddenException,
+  Post,
+  ParseIntPipe,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import { DisciplineService } from '../discipline/discipline.service';
 import { ListsMembersService } from './lists-members.service';
 import { UpdateListsMemberDto } from './dto/update-lists-member.dto';
 import { AdminRoleGuard } from 'src/common/guard/admin.guard';
@@ -23,7 +27,43 @@ function assertSelfOrAdmin(req: any, userId: string): void {
 
 @Controller('lists-members')
 export class ListsMembersController {
-  constructor(private readonly listsMembersService: ListsMembersService) {}
+  constructor(
+    private readonly listsMembersService: ListsMembersService,
+    private readonly disciplineService: DisciplineService,
+  ) {}
+
+  private async assertCanMarkAbsence(req: any): Promise<void> {
+    if (!(await this.disciplineService.canMarkAbsence(req.user))) {
+      throw new ForbiddenException('Tu n\'as pas le droit de signaler les absences.');
+    }
+  }
+
+  // Déclarées AVANT ':eventId/:userId' pour ne pas être capturées par elle.
+  @Get('absences/recent')
+  async recentCoursesForAbsence(@Request() req) {
+    await this.assertCanMarkAbsence(req);
+    return this.listsMembersService.listRecentCoursesForAbsence();
+  }
+
+  @Post(':eventId/:userId/no-show')
+  async markNoShow(
+    @Param('eventId', ParseIntPipe) eventId: number,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Request() req,
+  ) {
+    await this.assertCanMarkAbsence(req);
+    return this.listsMembersService.markNoShow(eventId, userId, req.user.id);
+  }
+
+  @Get(':eventId/:userId/cancel-preview')
+  cancelPreview(
+    @Param('eventId', ParseIntPipe) eventId: number,
+    @Param('userId') userId: string,
+    @Request() req,
+  ) {
+    assertSelfOrAdmin(req, userId);
+    return this.listsMembersService.previewCancellation(eventId, userId);
+  }
 
   @UseGuards(AdminRoleGuard)
   @Get()
@@ -65,6 +105,7 @@ export class ListsMembersController {
       eventId,
       userId,
       updateListsMemberDto,
+      req.user,
     );
   }
 

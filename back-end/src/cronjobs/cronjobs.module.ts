@@ -9,6 +9,7 @@ import { Alert } from 'src/alert/alert.entity';
 import { ClubCalendarModule } from 'src/club-calendar/club-calendar.module';
 import { UsersModule } from '../users/users.module';
 import { PushNotificationsModule } from '../push-notifications/push-notifications.module';
+import { DisciplineModule } from '../discipline/discipline.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { PushNotificationsModule } from '../push-notifications/push-notification
     // instead of importing EventsModule — this module needs to be here too
     // so that second instance's PushNotificationsService dependency resolves.
     PushNotificationsModule,
+    DisciplineModule,
   ],
   providers: [CronjobsService, EventsService, AlertService],
 })

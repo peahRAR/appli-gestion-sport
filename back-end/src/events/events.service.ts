@@ -2,7 +2,10 @@ import { Inject, Injectable, NotFoundException, forwardRef, Logger } from '@nest
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-import { Repository, DeepPartial } from 'typeorm';
+import { Repository, DeepPartial, MoreThanOrEqual } from 'typeorm';
+import { DISCIPLINE_RULES } from '../discipline/discipline.rules';
+
+const LISTING_HOURS_AFTER_START = 4;
 import { Event } from './events.entity';
 import { ListsMembersService } from 'src/lists-members/lists-members.service';
 import { PushNotificationsService } from '../push-notifications/push-notifications.service';
@@ -50,8 +53,15 @@ export class EventsService {
     return newEvent;
   }
 
+  // Les cours sont conservés quelques jours après leur tenue (signalement des
+  // absences, voir DISCIPLINE_RULES.pastCourseRetentionDays) mais, comme
+  // avant, ne sont plus listés 4 h après leur début.
+  private listingCutoff(): Date {
+    return new Date(Date.now() - LISTING_HOURS_AFTER_START * 3600 * 1000);
+  }
+
   async findAll(options?: { visible?: boolean }): Promise<Event[]> {
-    const where: any = {};
+    const where: any = { date_event: MoreThanOrEqual(this.listingCutoff()) };
     if (options?.visible === true || options?.visible === false) {
       where.isVisible = options.visible;
     }
@@ -63,7 +73,10 @@ export class EventsService {
   }
 
   async findAllVisible(): Promise<Event[]> {
-    return this.eventRepository.find({ where: { isVisible: true }, order: { date_event: 'ASC' } });
+    return this.eventRepository.find({
+      where: { isVisible: true, date_event: MoreThanOrEqual(this.listingCutoff()) },
+      order: { date_event: 'ASC' },
+    });
   }
 
   async findOne(id: number): Promise<Event | undefined> {
@@ -151,9 +164,10 @@ export class EventsService {
   async deleteExpiredEvents(): Promise<void> {
     this.logger.debug('Début de la suppression des événements expirés');
 
-    // Date d'expiration = aujourd'hui - 4 heures
-    const expirationDate = new Date();
-    expirationDate.setHours(expirationDate.getHours() - 4);
+    // Date d'expiration = aujourd'hui - N jours (le temps de signaler les absences)
+    const expirationDate = new Date(
+      Date.now() - DISCIPLINE_RULES.pastCourseRetentionDays * 24 * 3600 * 1000,
+    );
     this.logger.debug(`Date d'expiration calculée : ${expirationDate}`);
 
     // Récupérer les IDs des événements expirés

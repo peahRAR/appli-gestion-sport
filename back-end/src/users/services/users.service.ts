@@ -237,6 +237,9 @@ export class UsersService {
         'last_login_at',
         'last_course_registration_at',
         'status',
+        'can_mark_absence',
+        'penalty_until',
+        'blocked_until',
       ],
       // Pas de relations ici : jointe à `licenses`/`licenses.federation` dans
       // cette même requête, ça produit un produit cartésien (une ligne par

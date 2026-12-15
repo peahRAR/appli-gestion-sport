@@ -5,6 +5,7 @@ import { EventsService } from '../events/events.service';
 import { AlertService } from 'src/alert/alert.service';
 import { ClubCalendarService } from 'src/club-calendar/club-calendar.service';
 import { UsersService } from '../users/services/users.service';
+import { DisciplineService } from '../discipline/discipline.service';
 
 @Injectable()
 export class CronjobsService {
@@ -16,6 +17,7 @@ export class CronjobsService {
     private readonly clubCalendarService: ClubCalendarService,
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
+    private readonly disciplineService: DisciplineService,
   ) { }
 
   @Cron(CronExpression.EVERY_HOUR)
@@ -25,6 +27,12 @@ export class CronjobsService {
     await this.alertService.deleteExpiredAlerts();
 
     await this.clubCalendarService.deleteExpiredClubCalendarEvents(4)
+
+    // Fin des pénalités échues : remise à zéro des croix + journal.
+    const ended = await this.disciplineService.endExpiredPenalties();
+    if (ended > 0) {
+      this.logger.log(`${ended} pénalité(s) terminée(s).`);
+    }
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)

@@ -100,6 +100,22 @@ export class User {
   @Column({ type: 'boolean', default: true })
   push_notifications_enabled: boolean;
 
+  // Système de croix (voir src/discipline/discipline.rules.ts).
+  @Column({ type: 'timestamptz', nullable: true })
+  penalty_until: Date | null;
+
+  // Récidive pendant une pénalité : plus aucune inscription jusqu'à cette date.
+  @Column({ type: 'timestamptz', nullable: true })
+  blocked_until: Date | null;
+
+  // Les croix antérieures ne comptent plus (fin de pénalité = remise à zéro).
+  @Column({ type: 'timestamptz', nullable: true })
+  strikes_reset_at: Date | null;
+
+  // Droit délégué par le Super Admin de signaler les absences non prévenues.
+  @Column({ type: 'boolean', default: false })
+  can_mark_absence: boolean;
+
   @OneToMany(() => ListsMember, listsMember => listsMember.user, { cascade: ['remove'] })
   listsMembers: ListsMember[];
 

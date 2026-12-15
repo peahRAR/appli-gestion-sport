@@ -8,7 +8,7 @@ describe('ListsMembersController — on ne touche qu\'à sa propre inscription',
 
   beforeEach(() => {
     service = { update: jest.fn(), findOne: jest.fn(), findParticipants: jest.fn() };
-    controller = new ListsMembersController(service as any);
+    controller = new ListsMembersController(service as any, {} as any);
   });
 
   it('refuse qu\'un membre (re)inscrive ou désinscrive quelqu\'un d\'autre', () => {
@@ -19,7 +19,7 @@ describe('ListsMembersController — on ne touche qu\'à sa propre inscription',
 
   it('laisse un membre gérer sa propre inscription', () => {
     controller.update(1, 'self-id', { isParticipant: true } as any, req(0));
-    expect(service.update).toHaveBeenCalledWith(1, 'self-id', { isParticipant: true });
+    expect(service.update).toHaveBeenCalledWith(1, 'self-id', { isParticipant: true }, req(0).user);
   });
 
   it('laisse un admin gérer l\'inscription d\'un autre', () => {

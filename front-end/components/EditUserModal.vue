@@ -231,7 +231,7 @@
             </div>
         </div>
 
-        <!-- Fiabilité (croix, pénalité) -->
+        <!-- Fiabilité (avertissements, pénalité) -->
         <ReliabilityCard class="mt-6" title="Fiabilité" :report="reliability" :loading="reliabilityLoading"
             :show-rules="false" />
 
@@ -241,7 +241,7 @@
             <span>
                 <span class="block font-semibold">Peut signaler les absences</span>
                 <span class="block text-xs text-text-muted">
-                    Donne accès à la page « Absences » pour mettre une croix aux inscrits non venus.
+                    Donne accès à la page « Absences » pour donner un avertissement aux inscrits non venus.
                 </span>
             </span>
             <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_mark_absence"

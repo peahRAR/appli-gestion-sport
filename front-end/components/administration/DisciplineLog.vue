@@ -1,6 +1,6 @@
 <template>
   <section class="text-text">
-    <h2 class="mb-1 text-xl font-semibold">Journal des croix</h2>
+    <h2 class="mb-1 text-xl font-semibold">Journal des avertissements</h2>
     <p class="mb-3 text-sm text-text-muted">Tout ce que l'algorithme a décidé, du plus récent au plus ancien.</p>
 
     <!-- Filtres par type -->
@@ -38,7 +38,7 @@
             était absent sans prévenir au cours « {{ e.eventName || "?" }} » du {{ formatDayTime(e.eventDate) }}<template v-if="e.actor"> (signalé par {{ fullName(e.actor) }})</template>.
           </template>
           <template v-else-if="e.type === 'penalty_end'">
-            a terminé sa pénalité : ses croix sont remises à zéro.
+            a terminé sa pénalité : ses avertissements sont remis à zéro.
           </template>
         </p>
         <p v-if="e.type !== 'penalty_end'" class="mt-1 text-sm font-semibold" :class="consequenceClass(e)">
@@ -83,8 +83,8 @@ const formatHours = h => (h >= 1 ? `${String(h).replace(".", ",")} h` : `${Math.
 function consequenceText(e) {
   const d = e.details || {};
   if (d.consequence === "blocked") return `→ Récidive pendant la pénalité : compte bloqué jusqu'au ${formatDay(d.until)}.`;
-  if (d.consequence === "penalty") return `→ ${d.strikesAfter}e croix : pénalisé jusqu'au ${formatDay(d.until)}.`;
-  return `→ ${d.strikesAfter ?? "?"} croix sur 3.`;
+  if (d.consequence === "penalty") return `→ ${d.strikesAfter}e avertissement : pénalisé jusqu'au ${formatDay(d.until)}.`;
+  return `→ ${d.strikesAfter ?? "?"} avertissement${d.strikesAfter > 1 ? "s" : ""} sur 3.`;
 }
 function consequenceClass(e) {
   const c = e.details?.consequence;

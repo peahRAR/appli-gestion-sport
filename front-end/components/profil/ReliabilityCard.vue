@@ -2,7 +2,7 @@
   <section :id="anchor || undefined" class="rounded-xl border border-border bg-surface p-4 text-text">
     <header class="mb-3 flex items-center justify-between gap-2">
       <h2 class="text-lg font-semibold">{{ title }}</h2>
-      <span class="flex gap-1" :aria-label="`${shownStrikes} croix sur ${report?.strikesForPenalty ?? 3}`">
+      <span class="flex gap-1" :aria-label="`${shownStrikes} avertissement(s) sur ${report?.strikesForPenalty ?? 3}`">
         <span
           v-for="i in report?.strikesForPenalty ?? 3"
           :key="i"
@@ -20,26 +20,26 @@
       <div v-if="report.isBlocked" class="mb-3 rounded-lg bg-red-900 p-3 text-white">
         <p class="font-bold">🚫 Compte bloqué jusqu'au {{ formatDay(report.blockedUntil) }}</p>
         <p class="mt-1 text-sm">
-          Nouvelle croix pendant la pénalité : plus aucune inscription aux cours possible d'ici là.
+          Nouvel avertissement pendant la pénalité : plus aucune inscription aux cours possible d'ici là.
         </p>
       </div>
       <div v-else-if="report.isPenalized" class="mb-3 rounded-lg bg-red-600 p-3 text-white">
         <p class="font-bold">⛔ Pénalité en cours jusqu'au {{ formatDay(report.penaltyUntil) }}</p>
         <p class="mt-1 text-sm">
           Tu passes après les autres membres : ta place peut être reprise par un membre non pénalisé qui
-          s'inscrit après toi, et en liste d'attente tu passes en dernier. Une nouvelle croix d'ici là
-          bloque le compte. Les croix seront remises à zéro à la fin de la pénalité.
+          s'inscrit après toi, et en liste d'attente tu passes en dernier. Un nouvel avertissement d'ici là
+          bloque le compte. Les avertissements seront remis à zéro à la fin de la pénalité.
         </p>
       </div>
       <p v-else-if="report.activeStrikes === 0" class="mb-3 rounded-lg bg-green-600/10 p-3 text-sm text-green-800 dark:text-green-300">
-        ✅ Aucune croix : tout est en ordre.
+        ✅ Aucun avertissement : tout est en ordre.
       </p>
       <p v-else class="mb-3 rounded-lg bg-orange-500/10 p-3 text-sm text-orange-900 dark:text-orange-200">
-        {{ report.activeStrikes }} croix sur {{ report.strikesForPenalty }}.
-        À {{ report.strikesForPenalty }} croix en 3 semaines : 4 semaines de pénalité.
+        {{ report.activeStrikes }} avertissement{{ report.activeStrikes > 1 ? "s" : "" }} sur {{ report.strikesForPenalty }}.
+        À {{ report.strikesForPenalty }} avertissements en 3 semaines : 4 semaines de pénalité.
       </p>
 
-      <!-- Détail des croix -->
+      <!-- Détail des avertissements -->
       <ul v-if="report.strikes.length" class="divide-y divide-border">
         <li v-for="s in report.strikes" :key="s.id" class="py-2 text-sm">
           <p class="font-semibold">❌ {{ STRIKE_LABELS[s.type] || s.type }}</p>
@@ -55,13 +55,13 @@
       </ul>
 
       <details v-if="showRules" class="mt-3 text-sm">
-        <summary class="min-h-11 cursor-pointer py-2 font-medium">Comment fonctionnent les croix ?</summary>
+        <summary class="min-h-11 cursor-pointer py-2 font-medium">Comment fonctionnent les avertissements ?</summary>
         <ul class="list-disc space-y-1 pl-5 text-text-muted">
           <li>Inscriptions et désinscriptions fermées 90 min avant le cours.</li>
-          <li>Se désinscrire moins de 6 h avant le cours = 1 croix (sauf si tu as été inscrit depuis la liste d'attente moins de 5 h avant).</li>
-          <li>Être absent sans s'être désinscrit = 1 croix.</li>
-          <li>Une croix compte pendant 3 semaines. 3 croix = 4 semaines de pénalité.</li>
-          <li>Nouvelle croix pendant la pénalité = compte bloqué jusqu'à la fin de celle-ci.</li>
+          <li>Se désinscrire moins de 6 h avant le cours = 1 avertissement (sauf si tu as été inscrit depuis la liste d'attente moins de 5 h avant).</li>
+          <li>Être absent sans s'être désinscrit = 1 avertissement.</li>
+          <li>Un avertissement compte pendant 3 semaines. 3 avertissements = 4 semaines de pénalité.</li>
+          <li>Nouvel avertissement pendant la pénalité = compte bloqué jusqu'à la fin de celle-ci.</li>
         </ul>
         <NuxtLink to="/reglement#article-4" class="mt-2 inline-block min-h-11 py-2 underline">Lire le règlement complet</NuxtLink>
       </details>

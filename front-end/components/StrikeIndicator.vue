@@ -1,5 +1,5 @@
 <template>
-  <!-- Pastille permanente (en-tête) : nombre de croix, ou pénalité / blocage en cours -->
+  <!-- Pastille permanente (en-tête) : nombre d'avertissements, ou pénalité / blocage en cours -->
   <NuxtLink
     v-if="report && !hidden"
     to="/profil#fiabilite"
@@ -13,7 +13,7 @@
         :key="i"
         class="flex h-5 w-5 items-center justify-center rounded-full text-xs"
         :class="i <= shownStrikes ? 'bg-red-600 text-white' : 'bg-black/10 text-transparent dark:bg-white/15'"
-      >✕</span>
+      >!</span>
     </span>
     <span>{{ tone.label }}</span>
   </NuxtLink>
@@ -53,7 +53,7 @@ const tone = computed(() => {
   const n = r?.activeStrikes ?? 0;
   return {
     label: `${n}/${r?.strikesForPenalty ?? 3}`,
-    aria: `${n} croix sur ${r?.strikesForPenalty ?? 3}. Voir le détail.`,
+    aria: `${n} avertissement${n > 1 ? "s" : ""} sur ${r?.strikesForPenalty ?? 3}. Voir le détail.`,
     classes: n === 0
       ? "bg-surface text-text border-border"
       : "bg-orange-100 text-orange-900 border-orange-300 dark:bg-orange-950 dark:text-orange-100 dark:border-orange-800",

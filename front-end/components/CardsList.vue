@@ -26,17 +26,17 @@
       <p>{{ errorMessage }}</p>
     </TheModal>
 
-    <!--CONFIRMATION DE DÉSINSCRIPTION TARDIVE (croix)-->
+    <!--CONFIRMATION DE DÉSINSCRIPTION TARDIVE (avertissement)-->
     <TheModal :isOpen="!!lateCancel" @close="lateCancel = null" title="Désinscription de dernière minute">
       <div v-if="lateCancel" class="space-y-4 text-sm">
         <p class="text-base font-semibold text-red-600">
-          ⚠️ Le cours commence dans moins de 6 h : te désinscrire maintenant te donne une croix rouge.
+          ⚠️ Le cours commence dans moins de 6 h : te désinscrire maintenant te donne un avertissement.
         </p>
         <p>
-          Tu as actuellement <strong>{{ lateCancel.preview.strikesBefore }}/{{ lateCancel.preview.strikesForPenalty }}</strong> croix.
+          Tu as actuellement <strong>{{ lateCancel.preview.strikesBefore }}/{{ lateCancel.preview.strikesForPenalty }}</strong> avertissements.
         </p>
         <p v-if="lateCancel.preview.consequence?.kind === 'penalty'" class="rounded-md bg-red-600/10 p-3 font-semibold text-red-700 dark:text-red-300">
-          C'est ta {{ lateCancel.preview.strikesForPenalty }}e croix : tu seras pénalisé jusqu'au
+          Ce sera ton {{ lateCancel.preview.strikesForPenalty }}e avertissement : tu seras pénalisé jusqu'au
           {{ formatDay(lateCancel.preview.consequence.penaltyUntil) }}. Pendant ce temps, tu passes après
           les autres sur les inscriptions et la liste d'attente.
         </p>
@@ -46,7 +46,7 @@
         </p>
         <p v-else>
           Après celle-ci : {{ lateCancel.preview.consequence?.strikesAfter }}/{{ lateCancel.preview.strikesForPenalty }}.
-          À {{ lateCancel.preview.strikesForPenalty }} croix en 3 semaines, tu es pénalisé pendant 4 semaines.
+          À {{ lateCancel.preview.strikesForPenalty }} avertissements en 3 semaines, tu es pénalisé pendant 4 semaines.
         </p>
         <p class="font-medium">Es-tu sûr de vouloir te désinscrire ?</p>
         <div class="flex flex-col gap-2 sm:flex-row-reverse">
@@ -101,7 +101,7 @@ export default {
       alertMessage: "", // Ajout d'un message d'alerte par défaut
       paramAlertColor1: true,
       paramAlertColor2: true,
-      lateCancel: null, // { event, preview } quand une désinscription donnerait une croix
+      lateCancel: null, // { event, preview } quand une désinscription donnerait un avertissement
     };
   },
   async mounted() {
@@ -327,7 +327,7 @@ export default {
     async participate(event, value) {
       if (event.busy) return; // anti double-tap
       // Se désinscrire d'une place (pas de la liste d'attente) : on vérifie
-      // d'abord auprès du serveur si ça donnerait une croix.
+      // d'abord auprès du serveur si ça donnerait un avertissement.
       if (!value && event.isParticipating === true) {
         this.setBusy(event, true);
         const preview = await this.fetchCancelPreview(event);
@@ -393,7 +393,7 @@ export default {
         this.showErrorModal = true;
       } finally {
         this.setBusy(event, false);
-        // Croix / pénalité éventuelles : met à jour la pastille.
+        // Avertissement / pénalité éventuels : met à jour la pastille.
         useDiscipline().refresh();
       }
     },

@@ -6,7 +6,7 @@
     <NuxtLink to="/" aria-label="Accueil — cours">
       <img :src="logoSrc" alt="MMA Baisieux" class="h-10 w-auto object-contain md:h-14" />
     </NuxtLink>
-    <!-- Pastille permanente des croix (lien vers le détail dans le profil) -->
+    <!-- Pastille permanente des avertissements (lien vers le détail dans le profil) -->
     <ClientOnly>
       <StrikeIndicator v-if="session.authenticated" />
     </ClientOnly>

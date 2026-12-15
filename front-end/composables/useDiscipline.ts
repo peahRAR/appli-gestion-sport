@@ -1,4 +1,4 @@
-// État partagé du système de croix pour l'utilisateur connecté
+// État partagé du système d'avertissements pour l'utilisateur connecté
 // (indicateur permanent, profil, page des absences).
 type StrikeType = "late_cancel" | "no_show";
 
@@ -66,7 +66,7 @@ export function useDiscipline() {
       });
       if (res.ok) report.value = await res.json();
     } catch (error) {
-      console.error("Chargement des croix impossible :", error);
+      console.error("Chargement des avertissements impossible :", error);
     }
   }
 

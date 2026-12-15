@@ -11,7 +11,7 @@
         </div>
         <!-- Onglets : une section à la fois, pensé pour le mobile -->
         <nav class="mb-4 px-2 py-2" aria-label="Sections de l'administration">
-          <div class="flex gap-2 overflow-x-auto pb-1" role="tablist">
+          <div class="flex flex-wrap gap-2" role="tablist">
             <button v-for="t in adminTabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id"
               class="relative min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
               :class="tab === t.id ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text'"
@@ -61,7 +61,7 @@
         </div>
 
         <div v-show="tab === 'discipline'">
-        <!-- Système de croix : sanctions en cours + journal -->
+        <!-- Système d'avertissements : sanctions en cours + journal -->
         <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
           <SanctionedList ref="sanctioned" :base-url="getUrl()" />
         </div>
@@ -193,7 +193,7 @@ export default {
       return [
         { id: "members", label: "Membres", count: this.filterUsers(false).length },
         { id: "courses", label: "Cours & alertes" },
-        { id: "discipline", label: "Croix" },
+        { id: "discipline", label: "Avertissements" },
         { id: "inactive", label: "Inactifs", count: this.inactivityDeactivatedUsers.length },
         { id: "club", label: "Clés, badges & saison" },
       ];

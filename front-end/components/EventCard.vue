@@ -68,8 +68,8 @@
         </p>
         <p v-else-if="isParticipating" class="mt-3 text-center text-xs"
             :class="inLateCancelZone ? 'font-semibold text-red-600' : 'text-text-muted'">
-            <template v-if="inLateCancelZone">⚠️ Se désinscrire maintenant peut donner une croix rouge.</template>
-            <template v-else>Désinscription sans croix jusqu'à {{ lateCancelDeadline }}.</template>
+            <template v-if="inLateCancelZone">⚠️ Se désinscrire maintenant te donne un avertissement.</template>
+            <template v-else>Désinscription sans avertissement jusqu'à {{ lateCancelDeadline }}.</template>
         </p>
 
         <!-- Action principale -->

@@ -2,7 +2,7 @@
   <div class="container mx-auto min-h-screen px-3 py-6 text-text">
     <h1 class="mb-1 text-2xl font-bold">Absences non prévenues</h1>
     <p class="mb-4 text-sm text-text-muted">
-      Cours des 7 derniers jours. Signaler un inscrit absent lui donne une croix rouge (une seule fois par cours).
+      Cours des 7 derniers jours. Signaler un inscrit absent lui donne un avertissement (une seule fois par cours).
     </p>
 
     <p v-if="report && !report.canMarkAbsence" class="rounded-lg bg-surface p-4">
@@ -59,7 +59,7 @@
           était inscrit au cours « {{ pending.course.name_event }} » du {{ formatDayTime(pending.course.date_event) }}
           et n'est pas venu sans se désinscrire ?
         </p>
-        <p class="font-medium text-red-600">Une croix rouge lui sera donnée. Ce n'est pas annulable.</p>
+        <p class="font-medium text-red-600">Un avertissement lui sera donné. Ce n'est pas annulable.</p>
         <div class="flex flex-col gap-2 sm:flex-row-reverse">
           <button type="button" class="min-h-11 flex-1 rounded-md bg-surface-2 border border-border font-semibold"
             @click="pending = null">Annuler</button>
@@ -127,8 +127,8 @@ async function confirmAbsence() {
     const name = `${person.firstname} ${person.name}`;
     message.value =
       body.kind === "blocked" ? `Absence signalée. ${name} récidive pendant sa pénalité : compte bloqué jusqu'au ${formatDay(body.blockedUntil)}.`
-      : body.kind === "penalty" ? `Absence signalée. C'est la ${body.strikesAfter}e croix de ${name} : pénalisé jusqu'au ${formatDay(body.penaltyUntil)}.`
-      : `Absence signalée. ${name} a maintenant ${body.strikesAfter}/3 croix.`;
+      : body.kind === "penalty" ? `Absence signalée. C'est le ${body.strikesAfter}e avertissement de ${name} : pénalisé jusqu'au ${formatDay(body.penaltyUntil)}.`
+      : `Absence signalée. ${name} a maintenant ${body.strikesAfter}/3 avertissements.`;
   } catch (e) {
     message.value = `Échec : ${e.message}`;
   } finally {

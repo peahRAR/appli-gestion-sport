@@ -4,7 +4,7 @@
     <div v-else class="container mx-auto px-4 py-8 min-h-screen">
       <h1 class="text-3xl font-bold mb-8">Profil Utilisateur</h1>
       <UserInfo ref="userInfo" :user="user" :baseUrl="getUrl()" />
-      <ReliabilityCard class="my-6 scroll-mt-24" anchor="fiabilite" title="Mes croix" :report="disciplineReport" />
+      <ReliabilityCard class="my-6 scroll-mt-24" anchor="fiabilite" title="Mes avertissements" :report="disciplineReport" />
       <UserActions :isEditing="isEditing" @editProfile="editProfile" @confirmDelete="confirmDelete"
         @openModal="openModal" />
       <ThemeSettings />
@@ -62,7 +62,7 @@ export default {
   async mounted() {
     await this.fetchUserData();
     this.checkAccessToken();
-    // Arrivée depuis la pastille des croix : la section n'existe qu'une fois
+    // Arrivée depuis la pastille des avertissements : la section n'existe qu'une fois
     // le squelette de chargement remplacé.
     if (this.$route.hash === "#fiabilite") {
       this.$nextTick(() => document.getElementById("fiabilite")?.scrollIntoView({ behavior: "smooth" }));

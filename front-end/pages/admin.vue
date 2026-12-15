@@ -9,6 +9,20 @@
           </h1>
           <StandaloneRefreshButton @refresh="refreshAll" />
         </div>
+        <!-- Onglets : une section à la fois, pensé pour le mobile -->
+        <nav class="sticky top-0 z-30 -mx-0 mb-4 bg-bg/95 backdrop-blur px-2 py-2" aria-label="Sections de l'administration">
+          <div class="flex gap-2 overflow-x-auto pb-1" role="tablist">
+            <button v-for="t in adminTabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id"
+              class="relative min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
+              :class="tab === t.id ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text'"
+              @click="setTab(t.id)">
+              {{ t.label }}
+              <span v-if="t.count" class="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs text-white">{{ t.count }}</span>
+            </button>
+          </div>
+        </nav>
+
+        <div v-show="tab === 'members'">
         <!-- Comptes en attente d'activation (isActive = false) -->
         <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
           <BulkSelectableUserList ref="pendingList" title="Comptes en attente d'activation"
@@ -18,6 +32,45 @@
             @reactivate="reactivateUser" @delete="deleteUser"
             @bulk-reactivate="bulkActivate" @bulk-delete="bulkDelete" />
         </div>
+        <!-- USERS List -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
+          <UserList :key="usersKey" :users="preprocessUsers(filterUsers(true))" :sortByList :filterList :activeColumns
+            :defaultColumns :columnsNames @update:users="updateUsers" @open-modal="openModal" />
+        </div>
+        </div>
+
+        <div v-show="tab === 'courses'">
+        <!-- Creer un cour  -->
+        <div class="bg-surface mx-2 rounded-sm p-2">
+          <create-course-form @create="createCourse" />
+        </div>
+
+        <!-- Liste des cours -->
+        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
+          <event-list :events="events" @edit-event="editEvent" :base-url="getUrl()" @delete-event="deleteEvent" />
+        </div>
+
+        <!-- Ajouté une alerte -->
+        <div class="bg-surface mx-2 rounded-sm p-2 mb-10">
+          <add-alert-form @new-alert="submitAlert" />
+        </div>
+        <!-- Liste des alertes -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2 overflow-x-hidden">
+          <AlertList :alerts="alerts" @delete-alert="deleteAlert" />
+        </div>
+        </div>
+
+        <div v-show="tab === 'discipline'">
+        <!-- Système de croix : sanctions en cours + journal -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <SanctionedList ref="sanctioned" :base-url="getUrl()" />
+        </div>
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <DisciplineLog ref="disciplineLog" :base-url="getUrl()" />
+        </div>
+        </div>
+
+        <div v-show="tab === 'inactive'">
         <!-- Comptes désactivés automatiquement pour inactivité (distinct de la liste ci-dessus) -->
         <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
           <BulkSelectableUserList ref="inactivityList" title="Comptes désactivés pour inactivité"
@@ -32,36 +85,9 @@
             </template>
           </BulkSelectableUserList>
         </div>
-        <!-- Système de croix : sanctions en cours + journal -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
-          <SanctionedList ref="sanctioned" :base-url="getUrl()" />
-        </div>
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
-          <DisciplineLog ref="disciplineLog" :base-url="getUrl()" />
-        </div>
-        <!-- USERS List -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
-          <UserList :key="usersKey" :users="preprocessUsers(filterUsers(true))" :sortByList :filterList :activeColumns
-            :defaultColumns :columnsNames @update:users="updateUsers" @open-modal="openModal" />
-        </div>
-        <!-- Ajouté une alerte -->
-        <div class="bg-surface mx-2 rounded-sm p-2 mb-10">
-          <add-alert-form @new-alert="submitAlert" />
-        </div>
-        <!-- Liste des alertes -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2 overflow-x-hidden">
-          <AlertList :alerts="alerts" @delete-alert="deleteAlert" />
-        </div>
-        <!-- Creer un cour  -->
-        <div class="bg-surface mx-2 rounded-sm p-2">
-          <create-course-form @create="createCourse" />
         </div>
 
-        <!-- Liste des cours -->
-        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
-          <event-list :events="events" @edit-event="editEvent" :base-url="getUrl()" @delete-event="deleteEvent" />
-        </div>
-
+        <div v-show="tab === 'club'">
         <!-- Liste des clefs -->
         <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
           <HolderManager :users="users" :baseUrl="getUrl()" endpoint="/keys" number-field="keyNumber"
@@ -84,6 +110,7 @@
           <PurgeSection :baseUrl="getUrl()" />
         </div>
 
+        </div>
       </div>
 
       <EditUserModal :isOpen="showModalSelectedUser" :user="selectedUser" :baseUrl="getUrl()"
@@ -124,6 +151,7 @@ export default {
       alerts: [],
       inactivityDeactivatedUsers: [],
       bulkBusy: false,
+      tab: "members",
       sortByList: [
         { cat: "Nom", value: "name" },
         { cat: "Prénom", value: "firstname" },
@@ -143,6 +171,9 @@ export default {
     };
   },
   async mounted() {
+    // Onglet mémorisé dans l'URL (?tab=...) pour garder sa place au rafraîchissement.
+    const fromUrl = this.$route.query.tab;
+    if (["members", "courses", "discipline", "inactive", "club"].includes(fromUrl)) this.tab = fromUrl;
     // Get The element from the Api At the composant Mounted
     await this.checkUserRole(); // check UserRole
     await this.loadEvents(); // Events
@@ -158,6 +189,15 @@ export default {
     window.removeEventListener("app:refresh", this.refreshAll);
   },
   computed: {
+    adminTabs() {
+      return [
+        { id: "members", label: "Membres", count: this.filterUsers(false).length },
+        { id: "courses", label: "Cours & alertes" },
+        { id: "discipline", label: "Croix" },
+        { id: "inactive", label: "Inactifs", count: this.inactivityDeactivatedUsers.length },
+        { id: "club", label: "Clés, badges & saison" },
+      ];
+    },
     // Duration In Hours from minutes
     durationInHours: {
       get() {
@@ -527,6 +567,13 @@ export default {
         );
         // Afficher un message d'erreur ou effectuer d'autres actions en cas d'erreur
       }
+    },
+    setTab(id) {
+      this.tab = id;
+      this.$router.replace({ query: { ...this.$route.query, tab: id } });
+      // Change d'onglet = change de liste : on vide les sélections groupées.
+      this.$refs.pendingList?.clearSelection();
+      this.$refs.inactivityList?.clearSelection();
     },
     onUserPatched(patch) {
       this.users = this.users.map(u => (u.id === patch.id ? { ...u, ...patch } : u));

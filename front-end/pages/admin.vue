@@ -32,6 +32,13 @@
             </template>
           </BulkSelectableUserList>
         </div>
+        <!-- Système de croix : sanctions en cours + journal -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <SanctionedList ref="sanctioned" :base-url="getUrl()" />
+        </div>
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <DisciplineLog ref="disciplineLog" :base-url="getUrl()" />
+        </div>
         <!-- USERS List -->
         <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
           <UserList :key="usersKey" :users="preprocessUsers(filterUsers(true))" :sortByList :filterList :activeColumns
@@ -81,7 +88,7 @@
 
       <EditUserModal :isOpen="showModalSelectedUser" :user="selectedUser" :baseUrl="getUrl()"
         :licenses="selectedUserLicenses" :licensesLoading="licensesLoading" :licensesError="licensesError"
-        @close="closeModalUser" @update-user="updateUser" @delete-user="deleteUser" @change-role="changeUserRole"
+        @close="closeModalUser" @update-user="updateUser" @delete-user="deleteUser" @change-role="changeUserRole" @user-patched="onUserPatched"
         @licenses-saved="onLicensesSaved" />
 
       <!-- Modal For Editing Event -->
@@ -170,6 +177,8 @@ export default {
       this.loadAllUsers();
       this.fetchAlerts();
       this.loadInactivityDeactivatedUsers();
+      this.$refs.sanctioned?.reload();
+      this.$refs.disciplineLog?.reload();
     },
 
     preprocessUsers(users) {
@@ -518,6 +527,10 @@ export default {
         );
         // Afficher un message d'erreur ou effectuer d'autres actions en cas d'erreur
       }
+    },
+    onUserPatched(patch) {
+      this.users = this.users.map(u => (u.id === patch.id ? { ...u, ...patch } : u));
+      if (this.selectedUser?.id === patch.id) this.selectedUser = { ...this.selectedUser, ...patch };
     },
     // Une seule barre d'actions groupées à la fois : commencer une sélection
     // dans une liste vide la sélection de l'autre.

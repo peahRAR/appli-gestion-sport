@@ -231,6 +231,24 @@
             </div>
         </div>
 
+        <!-- Fiabilité (croix, pénalité) -->
+        <ReliabilityCard class="mt-6" title="Fiabilité" :report="reliability" :loading="reliabilityLoading"
+            :show-rules="false" />
+
+        <!-- Délégation du droit de signaler les absences : Super Admin uniquement -->
+        <label v-if="getUserRole() === 2"
+            class="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
+            <span>
+                <span class="block font-semibold">Peut signaler les absences</span>
+                <span class="block text-xs text-text-muted">
+                    Donne accès à la page « Absences » pour mettre une croix aux inscrits non venus.
+                </span>
+            </span>
+            <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_mark_absence"
+                :disabled="permissionSaving" @change="toggleAbsencePermission($event.target.checked)" />
+        </label>
+        <p v-if="permissionError" class="mt-2 text-sm text-red-600">{{ permissionError }}</p>
+
         <!-- Boutons d'action -->
         <div class="mt-6 flex flex-wrap gap-3 justify-center">
             <button @click="emitUpdate" class="px-4 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white">
@@ -291,7 +309,7 @@ export default {
         licensesLoading: { type: Boolean, default: false },
         licensesError: { type: String, default: "" },
     },
-    emits: ["close", "update-user", "delete-user", "change-role", "licenses-saved"],
+    emits: ["close", "update-user", "delete-user", "change-role", "licenses-saved", "user-patched"],
     data() {
         return {
             // on édite des champs sans muter directement la prop user
@@ -306,11 +324,21 @@ export default {
                 formation: this.user?.formation || "aucune",
             },
             avatarBlob: null,
+            reliability: null,
+            reliabilityLoading: false,
+            permissionSaving: false,
+            permissionError: "",
             gradeValues: GRADE_VALUES,
             formationValues: FORMATION_VALUES,
         };
     },
     watch: {
+        "user.id": {
+            immediate: true,
+            handler(id) {
+                if (id) this.loadReliability(id);
+            },
+        },
         // si l’utilisateur change, on resynchronise le formulaire
         user: {
             deep: true,
@@ -368,6 +396,39 @@ export default {
         },
         close() {
             this.$emit("close");
+        },
+        authHeaders() {
+            return { Authorization: `Bearer ${localStorage.getItem("accessToken")}` };
+        },
+        async loadReliability(id) {
+            this.reliability = null;
+            this.reliabilityLoading = true;
+            try {
+                const res = await fetch(`${this.baseUrl}/discipline/users/${id}`, { headers: this.authHeaders() });
+                if (res.ok) this.reliability = await res.json();
+            } catch (error) {
+                console.error(error);
+            } finally {
+                this.reliabilityLoading = false;
+            }
+        },
+        async toggleAbsencePermission(enabled) {
+            this.permissionSaving = true;
+            this.permissionError = "";
+            try {
+                const res = await fetch(`${this.baseUrl}/discipline/users/${this.user.id}/absence-permission`, {
+                    method: "PATCH",
+                    headers: { ...this.authHeaders(), "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                this.$emit("user-patched", { id: this.user.id, can_mark_absence: enabled });
+            } catch (error) {
+                console.error(error);
+                this.permissionError = "Impossible de modifier ce droit. Réessaie.";
+            } finally {
+                this.permissionSaving = false;
+            }
         },
         onAvatarSaved(blob) {
             this.avatarBlob = blob;

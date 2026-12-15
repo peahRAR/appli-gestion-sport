@@ -75,20 +75,32 @@
                     Vous serez inscrit automatiquement si une place se libère.
                 </p>
 
+                <p v-if="event.registrationLocked" class="mt-3 rounded-md bg-surface-2 px-3 py-2 text-center text-sm font-medium text-text-muted">
+                    🔒 Inscriptions et désinscriptions fermées (moins de 90 min avant le cours).
+                </p>
+                <p v-else-if="event.isParticipating === true" class="mt-3 text-center text-xs text-text-muted">
+                    <template v-if="inLateCancelZone">
+                        ⚠️ Se désinscrire maintenant peut donner une croix rouge.
+                    </template>
+                    <template v-else>
+                        Désinscription sans croix jusqu'à {{ lateCancelDeadline }}.
+                    </template>
+                </p>
+
                 <!--Buttons-->
                 <div class="flex items-center justify-between mt-4">
                     <div class="buttons w-full flex flex-col font-semibold">
                         <button @click.stop="participate(event, true)" @mousedown="isPresentButtonActive = true"
                             @mouseup="isPresentButtonActive = false" @mouseleave="isPresentButtonActive = false"
-                            :class="[presentButtonClass, { 'cursor-not-allowed ': event.isParticipating === true || isWaitlisted }]"
-                            :disabled="event.isParticipating === true || isWaitlisted"
+                            :class="[presentButtonClass, { 'cursor-not-allowed opacity-60': event.registrationLocked || event.isParticipating === true || isWaitlisted }]"
+                            :disabled="event.registrationLocked || event.isParticipating === true || isWaitlisted"
                             class="border border-border-strong drop-shadow-lg py-1 px-3 rounded-sm mb-2 flex justify-center items-center">
                             {{ presentButtonLabel }}
                         </button>
                         <button @click.stop="participate(event, false)" @mousedown="isAbsentButtonActive = true"
                             @mouseup="isAbsentButtonActive = false" @mouseleave="isAbsentButtonActive = false"
-                            :class="[absentButtonClass, { 'cursor-not-allowed ': absentDisabled }]"
-                            :disabled="absentDisabled"
+                            :class="[absentButtonClass, { 'cursor-not-allowed': absentDisabled, 'opacity-60': event.registrationLocked }]"
+                            :disabled="absentDisabled || event.registrationLocked"
                             class="border border-border-strong drop-shadow-lg py-1 px-3 rounded-sm mb-2 flex justify-center items-center">
                             {{ isWaitlisted ? "Quitter la file" : "Absent" }}
                         </button>
@@ -129,6 +141,20 @@ export default {
         },
     },
     computed: {
+        // Heure limite pour se désinscrire sans croix (6 h avant le cours).
+        lateCancelLimit() {
+            const start = new Date(this.event.date_event);
+            return isNaN(start) ? null : new Date(start.getTime() - 6 * 3600 * 1000);
+        },
+        inLateCancelZone() {
+            return !!this.lateCancelLimit && Date.now() >= this.lateCancelLimit.getTime();
+        },
+        lateCancelDeadline() {
+            if (!this.lateCancelLimit) return "";
+            return this.lateCancelLimit.toLocaleString("fr-FR", {
+                weekday: "long", hour: "2-digit", minute: "2-digit",
+            });
+        },
         placesClass() {
             if (this.event.places === 0) return 'bg-red-400';
             if (this.event.places > 0 && this.event.places <= this.event.totalPlaces * 0.2) return 'bg-orange-500';

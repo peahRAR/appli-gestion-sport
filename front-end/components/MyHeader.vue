@@ -33,6 +33,10 @@
             @click="toggleMenu">
             Tutoriel
           </NuxtLink>
+          <NuxtLink v-if="disciplineReport?.canMarkAbsence" class="block px-4 py-2 text-text hover:bg-surface-2 cursor-pointer"
+            to="/absences" @click="toggleMenu">
+            Absences
+          </NuxtLink>
           <!-- Affichage de la page d'administration pour les utilisateurs avec un rôle spécifique -->
           <div v-if="userRole === 1 || userRole === 2">
             <NuxtLink class="block px-4 py-2 text-text hover:bg-surface-2 cursor-pointer" to="/admin"
@@ -51,12 +55,14 @@
 
 <script>
 import { useTheme } from "~/composables/useTheme";
+import { useDiscipline } from "~/composables/useDiscipline";
 
 export default {
   name: "Header",
   setup() {
     const { isDark } = useTheme();
-    return { isDark };
+    const { report: disciplineReport } = useDiscipline();
+    return { isDark, disciplineReport };
   },
   data() {
     return {

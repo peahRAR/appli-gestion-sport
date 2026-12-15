@@ -21,8 +21,44 @@
       :userDetails="userDetails" />
 
     <!--MODAL MESSAGE D'ERREUR-->
-    <TheModal v-if="showErrorModal" @close="closeErrorModal" title="Erreur">
+    <TheModal v-if="showErrorModal" :isOpen="showErrorModal" @close="closeErrorModal" title="Oups">
       <p>{{ errorMessage }}</p>
+    </TheModal>
+
+    <!--CONFIRMATION DE DÉSINSCRIPTION TARDIVE (croix)-->
+    <TheModal :isOpen="!!lateCancel" @close="lateCancel = null" title="Désinscription de dernière minute">
+      <div v-if="lateCancel" class="space-y-4 text-sm">
+        <p class="text-base font-semibold text-red-600">
+          ⚠️ Le cours commence dans moins de 6 h : te désinscrire maintenant te donne une croix rouge.
+        </p>
+        <p>
+          Tu as actuellement <strong>{{ lateCancel.preview.strikesBefore }}/{{ lateCancel.preview.strikesForPenalty }}</strong> croix.
+        </p>
+        <p v-if="lateCancel.preview.consequence?.kind === 'penalty'" class="rounded-md bg-red-600/10 p-3 font-semibold text-red-700 dark:text-red-300">
+          C'est ta {{ lateCancel.preview.strikesForPenalty }}e croix : tu seras pénalisé jusqu'au
+          {{ formatDay(lateCancel.preview.consequence.penaltyUntil) }}. Pendant ce temps, tu passes après
+          les autres sur les inscriptions et la liste d'attente.
+        </p>
+        <p v-else-if="lateCancel.preview.consequence?.kind === 'blocked'" class="rounded-md bg-red-900/10 p-3 font-semibold text-red-800 dark:text-red-300">
+          Tu es déjà pénalisé : ton compte sera bloqué jusqu'au
+          {{ formatDay(lateCancel.preview.consequence.blockedUntil) }} et tu seras retiré de tes autres cours.
+        </p>
+        <p v-else>
+          Après celle-ci : {{ lateCancel.preview.consequence?.strikesAfter }}/{{ lateCancel.preview.strikesForPenalty }}.
+          À {{ lateCancel.preview.strikesForPenalty }} croix en 3 semaines, tu es pénalisé pendant 4 semaines.
+        </p>
+        <p class="font-medium">Es-tu sûr de vouloir te désinscrire ?</p>
+        <div class="flex flex-col gap-2 sm:flex-row-reverse">
+          <button type="button" class="min-h-11 flex-1 rounded-md bg-surface-2 font-semibold border border-border"
+            @click="lateCancel = null">
+            Non, je reste inscrit
+          </button>
+          <button type="button" class="min-h-11 flex-1 rounded-md bg-red-600 font-semibold text-white"
+            @click="confirmLateCancel">
+            Oui, me désinscrire
+          </button>
+        </div>
+      </div>
     </TheModal>
 
     <!--ALERT INFO  MODAL-->
@@ -38,6 +74,7 @@ import NoEvents from './NoEvents.vue';
 import EventCard from './EventCard.vue';
 import ParticipantsListModal from './ParticipantsListModal.vue';
 import ParticipantDetailsModal from './ParticipantDetailsModal.vue';
+import { useDiscipline, formatDay } from '~/composables/useDiscipline';
 import AlertBubble from './AlertBubble.vue';
 import { formatDate } from '~/composables/useDateFormat';
 
@@ -61,7 +98,8 @@ export default {
       paymentExpired: null,
       alertMessage: "", // Ajout d'un message d'alerte par défaut
       paramAlertColor1: true,
-      paramAlertColor2: true
+      paramAlertColor2: true,
+      lateCancel: null, // { event, preview } quand une désinscription donnerait une croix
     };
   },
   async mounted() {
@@ -143,8 +181,8 @@ export default {
           const eventsWithParticipation = await Promise.all(
             visibleOnly.map(async (event) => {
               if (event && event.id) {
-                const { isParticipant, waitlistPosition } = await this.checkParticipation(event.id, userId);
-                return { ...event, isParticipating: isParticipant, waitlistPosition };
+                const { isParticipant, waitlistPosition, registrationLocked } = await this.checkParticipation(event.id, userId);
+                return { ...event, isParticipating: isParticipant, waitlistPosition, registrationLocked: !!registrationLocked };
               } else {
                 console.error("L'objet event ne contient pas de propriété id :", event);
                 return null;
@@ -281,26 +319,50 @@ export default {
 
     //Gestion de participation a un event
     async participate(event, value) {
+      // Se désinscrire d'une place (pas de la liste d'attente) : on vérifie
+      // d'abord auprès du serveur si ça donnerait une croix.
+      if (!value && event.isParticipating === true) {
+        const preview = await this.fetchCancelPreview(event);
+        if (preview?.wouldStrike) {
+          this.lateCancel = { event, preview };
+          return;
+        }
+      }
+      await this.sendParticipation(event, value);
+    },
+    async confirmLateCancel() {
+      const { event } = this.lateCancel;
+      this.lateCancel = null;
+      await this.sendParticipation(event, false);
+    },
+    async fetchCancelPreview(event) {
+      try {
+        const userId = await this.getUserIdFromToken();
+        const res = await fetch(`${this.getUrl()}/lists-members/${event.id}/${userId}/cancel-preview`, {
+          headers: { Authorization: `Bearer ${this.getToken()}` },
+        });
+        return res.ok ? await res.json() : null;
+      } catch {
+        return null;
+      }
+    },
+    async sendParticipation(event, value) {
       try {
         const token = this.getToken();
         const url = this.getUrl();
         const userId = await this.getUserIdFromToken();
 
-        const requestBody = {
-          eventId: event.id,
-          userId: userId,
-          isParticipant: value,
-        };
         const response = await fetch(`${url}/lists-members/${event.id}/${userId}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(requestBody),
+          body: JSON.stringify({ isParticipant: value }),
         });
         if (!response.ok) {
-          throw new Error("Failed to update participation status");
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.message || "La mise à jour de ton inscription a échoué. Réessaie.");
         }
 
         const state = await response.json();
@@ -310,9 +372,13 @@ export default {
           this.events[index].waitlistPosition = state.waitlistPosition;
           this.events[index].places = state.places;
         }
-
       } catch (error) {
         console.error("Error updating participation status:", error);
+        this.errorMessage = error.message;
+        this.showErrorModal = true;
+      } finally {
+        // Croix / pénalité éventuelles : met à jour la pastille.
+        useDiscipline().refresh();
       }
     },
 
@@ -453,6 +519,9 @@ export default {
     triggerErrorModal(error) {
       this.errorMessage = error.message;
       this.showErrorModal = true;
+    },
+    formatDay(value) {
+      return formatDay(value);
     },
     closeErrorModal() {
       this.showErrorModal = false;

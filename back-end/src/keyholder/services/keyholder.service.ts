@@ -4,6 +4,18 @@ import { Repository } from 'typeorm';
 import { KeyHolder } from 'src/keyholder/entities/keyholder.entity';
 import { User } from 'src/users/entities/users.entity';
 
+// Ne jamais renvoyer la fiche User complète (hash du mot de passe, données
+// personnelles déchiffrées) : l'écran d'administration n'a besoin que de l'id
+// et du nom.
+const USER_SAFE_SELECT = { id: true, keyNumber: true, assignedDate: true, user: { id: true, firstname: true, name: true } } as any;
+const stripUser = <T extends { user?: any }>(entity: T): T => {
+    if (entity?.user) {
+        const { id, firstname, name } = entity.user;
+        entity.user = { id, firstname, name };
+    }
+    return entity;
+};
+
 @Injectable()
 export class KeyHolderService {
     constructor(
@@ -13,13 +25,14 @@ export class KeyHolderService {
 
     async assignKey(user: User, keyNumber: number): Promise<KeyHolder> {
         const keyHolder = this.keyHolderRepository.create({ user, keyNumber });
-        return this.keyHolderRepository.save(keyHolder);
+        return stripUser(await this.keyHolderRepository.save(keyHolder));
     }
 
     async getKeysForUser(userId: string): Promise<KeyHolder[]> {
         return this.keyHolderRepository.find({
             where: { user: { id: userId } },
             relations: ['user'],
+            select: USER_SAFE_SELECT,
         });
     }
 
@@ -29,7 +42,7 @@ export class KeyHolderService {
 
     // Nouvelle méthode pour récupérer toutes les clés
     async findAll(): Promise<KeyHolder[]> {
-        return this.keyHolderRepository.find({ relations: ['user'] });
+        return this.keyHolderRepository.find({ relations: ['user'], select: USER_SAFE_SELECT });
     }
 
     // Nouvelle méthode pour mettre à jour une clé existante
@@ -39,6 +52,6 @@ export class KeyHolderService {
             throw new NotFoundException(`Key with ID ${id} not found`);
         }
         keyHolder.user = user;
-        return this.keyHolderRepository.save(keyHolder);
+        return stripUser(await this.keyHolderRepository.save(keyHolder));
     }
 }

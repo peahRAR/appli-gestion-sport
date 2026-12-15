@@ -173,14 +173,16 @@ export class UsersController {
     return { message: 'Mot de passe réinitialisé avec succès.' };
   }
 
-  // Liste des Users
+  // Liste des Users — données personnelles déchiffrées : administrateurs uniquement.
+  @UseGuards(AdminRoleGuard)
   @Get()
   findAll() {
     Logger.log("route user findAll", "UsersController");
     return this.usersService.findAll();
   }
 
-  // Trouver un User
+  // Trouver un User — soi-même ou un administrateur.
+  @UseGuards(UserIdOradminRoleGuard)
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOneWithFmmafInfo(id);

@@ -46,7 +46,7 @@ export class ListsMembersService {
     return this.listsMemberRepository.find({ where: { userId } });
   }
 
-  async findParticipants(eventId: number): Promise<any[]> {
+  async findParticipants(eventId: number, includeAdminFields = false): Promise<any[]> {
     try {
       // Pas de relations 'user.licenses'/'user.licenses.federation' dans
       // cette même requête : jointes ici, en cartésien avec ce `select`
@@ -76,7 +76,11 @@ export class ListsMembersService {
 
       // Selected user fields are already decrypted by the @EncryptedColumn transformer.
       const users = participants.map(({ user }) => user);
-      return await this.usersService.attachLicenseFlags(users);
+      const withFlags = await this.usersService.attachLicenseFlags(users);
+      if (includeAdminFields) return withFlags;
+      // Un simple membre ne voit que nom, photo et grade des autres
+      // participants : ni numéro de licence, ni situation de paiement.
+      return withFlags.map(({ license, date_end_pay, hasLicense, ...rest }) => rest);
 
     } catch (error) {
       console.error('Error finding participants:', error);

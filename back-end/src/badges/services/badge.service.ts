@@ -4,6 +4,18 @@ import { Repository } from 'typeorm';
 import { Badge } from 'src/badges/entities/badge.entity';
 import { User } from 'src/users/entities/users.entity';
 
+// Ne jamais renvoyer la fiche User complète (hash du mot de passe, données
+// personnelles déchiffrées) : l'écran d'administration n'a besoin que de l'id
+// et du nom.
+const USER_SAFE_SELECT = { id: true, badgeNumber: true, assignedDate: true, user: { id: true, firstname: true, name: true } } as any;
+const stripUser = <T extends { user?: any }>(entity: T): T => {
+    if (entity?.user) {
+        const { id, firstname, name } = entity.user;
+        entity.user = { id, firstname, name };
+    }
+    return entity;
+};
+
 @Injectable()
 export class BadgeService {
     constructor(
@@ -13,13 +25,14 @@ export class BadgeService {
 
     async assignBadge(user: User, badgeNumber: number): Promise<Badge> {
         const badge = this.badgeRepository.create({ user, badgeNumber });
-        return this.badgeRepository.save(badge);
+        return stripUser(await this.badgeRepository.save(badge));
     }
 
     async getBadgesForUser(userId: string): Promise<Badge[]> {
         return this.badgeRepository.find({
             where: { user: { id: userId } },
             relations: ['user'],
+            select: USER_SAFE_SELECT,
         });
     }
 
@@ -28,7 +41,7 @@ export class BadgeService {
     }
 
     async findAll(): Promise<Badge[]> {
-        return this.badgeRepository.find({ relations: ['user'] });
+        return this.badgeRepository.find({ relations: ['user'], select: USER_SAFE_SELECT });
     }
 
     async updateBadge(id: string, user: User): Promise<Badge> {
@@ -37,6 +50,6 @@ export class BadgeService {
             throw new NotFoundException(`Badge with ID ${id} not found`);
         }
         badge.user = user;
-        return this.badgeRepository.save(badge);
+        return stripUser(await this.badgeRepository.save(badge));
     }
 }

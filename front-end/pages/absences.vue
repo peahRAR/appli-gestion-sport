@@ -31,7 +31,14 @@
         <p v-if="!course.participants.length" class="px-4 pb-4 text-sm text-text-muted">Personne n'était inscrit.</p>
         <ul v-else class="divide-y divide-border border-t border-border">
           <li v-for="p in course.participants" :key="p.id" class="flex items-center justify-between gap-3 px-4 py-2">
-            <span class="min-w-0 truncate font-medium capitalize">{{ p.firstname }} {{ p.name }}</span>
+            <span class="flex min-w-0 items-center gap-3">
+              <img v-if="p.avatar" :src="p.avatar" alt="" loading="lazy"
+                class="h-11 w-11 shrink-0 rounded-full bg-surface-2 object-cover" />
+              <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted">
+                <Icon name="ph:user" class="h-6 w-6" />
+              </span>
+              <span class="min-w-0 truncate font-medium capitalize">{{ p.firstname }} {{ p.name }}</span>
+            </span>
             <span v-if="p.markedAbsent" class="shrink-0 text-sm font-semibold text-red-600">❌ Absence signalée</span>
             <button v-else type="button"
               class="min-h-11 shrink-0 rounded-md bg-red-600 px-3 text-sm font-semibold text-white disabled:opacity-50"
@@ -45,6 +52,8 @@
 
     <TheModal :isOpen="!!pending" title="Confirmer l'absence" @close="pending = null">
       <div v-if="pending" class="space-y-4 text-sm">
+        <img v-if="pending.person.avatar" :src="pending.person.avatar" alt=""
+          class="mx-auto h-32 w-32 rounded-full bg-surface-2 object-cover" />
         <p>
           <strong class="capitalize">{{ pending.person.firstname }} {{ pending.person.name }}</strong>
           était inscrit au cours « {{ pending.course.name_event }} » du {{ formatDayTime(pending.course.date_event) }}

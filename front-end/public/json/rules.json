@@ -1,5 +1,7 @@
 {
   "title": "RÈGLEMENT INTÉRIEUR – MMA BAISIEUX",
+  "version": "2026-12-15",
+  "intro": "Version du 15 décembre 2026. Nouveautés : fermeture des inscriptions 90 minutes avant chaque cours (article 3) et système de croix contre les désistements de dernière minute (article 4). Merci de relire le règlement et de l’approuver.",
   "sections": [
     {
       "title": "1. Adhésion et conditions d’inscription",
@@ -11,31 +13,36 @@
     },
     {
       "title": "3. Application et organisation des cours",
-      "content": "Dès l’inscription, chaque adhérent doit créer un compte sur l’application utilisée par le club. Cette application permet :\n– de s’inscrire aux cours chaque semaine\n– de renseigner ses informations personnelles\n– d’ajouter son numéro de licence dès réception\n\nL’inscription aux cours via cette application est obligatoire pour garantir une bonne organisation."
+      "content": "Dès l’inscription, chaque adhérent doit créer un compte sur l’application utilisée par le club. Cette application permet :\n– de s’inscrire aux cours chaque semaine\n– de renseigner ses informations personnelles\n– d’ajouter son numéro de licence dès réception\n\nL’inscription aux cours via cette application est obligatoire pour garantir une bonne organisation.\n\nLes inscriptions et désinscriptions aux cours se font uniquement dans l’application. Elles ferment 90 minutes avant le début de chaque cours : passé ce délai, il n’est plus possible de s’inscrire, de se désinscrire, ni de rejoindre ou quitter la liste d’attente.\n\nLorsqu’un cours est complet, l’adhérent peut rejoindre la liste d’attente. Si une place se libère, la première personne de la liste est inscrite automatiquement."
     },
     {
-      "title": "4. Communication",
+      "title": "4. Désistements et système de croix",
+      "content": "Les places aux cours sont limitées : une désinscription de dernière minute ou une absence sans prévenir prive un autre adhérent d’entraînement. Les règles ci-dessous sont appliquées automatiquement par l’application, de la même façon pour tout le monde. Une croix ne peut pas être retirée.\n\nLes croix rouges\n– Se désinscrire d’un cours moins de 6 heures avant son début donne une croix rouge. L’application demande une confirmation avant de valider la désinscription.\n– Être inscrit à un cours et ne pas venir sans s’être désinscrit donne aussi une croix rouge. L’absence est signalée par le bureau.\n– Il n’y a pas de croix pour quitter la liste d’attente, ni pour se désinscrire d’un cours où l’on a été inscrit depuis la liste d’attente moins de 5 heures avant son début.\n– Une croix compte pendant 3 semaines, puis disparaît.\n\nLa pénalité\n– 3 croix en 3 semaines entraînent une pénalité de 4 semaines, qui commence dès la 3e croix.\n– Pendant la pénalité, l’adhérent passe après tous les autres. Il peut s’inscrire à un cours où il reste de la place, mais chaque adhérent non pénalisé qui s’inscrit après lui le fait reculer d’une place. Si le cours est complet, il passe en liste d’attente. Ce recul ne donne pas de croix.\n– En liste d’attente, les adhérents non pénalisés passent toujours devant les adhérents pénalisés.\n– À la fin de la pénalité, toutes les croix sont remises à zéro.\n\nLe blocage du compte\n– Une nouvelle croix pendant la pénalité (désinscription tardive ou absence) bloque le compte jusqu’à la fin de la pénalité. Il n’est alors plus possible de s’inscrire aux cours, et l’adhérent est retiré des cours auxquels il était déjà inscrit. Il peut toujours se connecter pour consulter sa situation.\n\nLe suivi\n– Chaque adhérent voit en permanence son nombre de croix dans l’application et le détail dans son profil (dates, cours concernés, date d’expiration).\n– Le bureau a accès à l’historique des croix et des pénalités."
+    },
+    {
+      "title": "5. Communication",
       "content": "Le club utilise WhatsApp pour transmettre toutes les informations importantes : changements d’horaires, événements, rappels, etc.\n\nChaque adhérent doit rejoindre les groupes WhatsApp du club pour rester informé."
     },
     {
-      "title": "5. Comportement et attitude",
+      "title": "6. Comportement et attitude",
       "content": "Une attitude respectueuse et bienveillante est attendue de tous. Les consignes du coach doivent être suivies.\n\nChaque pratiquant doit adapter l’intensité de sa pratique au niveau de son ou sa partenaire. L’objectif est d’apprendre et de progresser ensemble, et non de blesser ou de dominer l’autre lors des sparrings.\n\nLe respect s’applique également aux lieux, au matériel et aux autres membres du club."
     },
     {
-      "title": "6. Locaux et hygiène",
+      "title": "7. Locaux et hygiène",
       "content": "Les entraînements ont lieu dans des locaux partagés avec le BAM (Baisieux Arts Martiaux) et mis à disposition par la mairie.\n\nIl est strictement interdit de manger dans la salle ou de boire sur les tatamis. En cas de salissure, les adhérents doivent nettoyer immédiatement.\n\nLes vestiaires et douches sont à disposition. Ils doivent être utilisés dans le respect des lieux et laissés propres après utilisation.\n\nUne hygiène irréprochable est exigée pour garantir la sécurité et le confort de tous :\n– venir aux cours avec les ongles des mains et des pieds coupés\n– porter une tenue propre à chaque entraînement (il est interdit de réutiliser des vêtements sales d’un cours précédent)\n– laver régulièrement son sac de sport, notamment pendant les périodes de pause ou de vacances\n– aérer ses gants, protections et autres équipements après chaque utilisation pour éviter les mauvaises odeurs et le développement de bactéries\n\nLes affaires personnelles sont sous la responsabilité de chaque adhérent. Le club ne pourra en aucun cas être tenu responsable en cas de perte, vol ou détérioration. Les objets oubliés pourront être déposés dans les casiers du vestiaire, sans garantie de conservation."
     },
     {
-      "title": "7. Compétition",
+      "title": "8. Compétition",
       "content": "Les adhérents souhaitant faire de la compétition doivent d’abord faire preuve d’assiduité et de motivation.\n\nSi les entraîneurs estiment que le niveau est suffisant, ils viendront vers l’adhérent concerné pour lui proposer de participer à une compétition. Aucune inscription ne se fera sans l’accord du club."
     },
     {
-      "title": "8. Sanctions",
-      "content": "Tout manquement au règlement peut entraîner des sanctions, allant du simple rappel à l’ordre à l’exclusion temporaire ou définitive du club, en fonction de la gravité des faits."
+      "title": "9. Sanctions",
+      "content": "Tout manquement au règlement peut entraîner des sanctions, allant du simple rappel à l’ordre à l’exclusion temporaire ou définitive du club, en fonction de la gravité des faits.\n\nLes désinscriptions tardives et les absences non prévenues sont gérées par le système de croix décrit à l’article 4."
     },
     {
-      "title": "9. Droit à l’image",
+      "title": "10. Droit à l’image",
       "content": "En acceptant le présent règlement intérieur, chaque adhérent autorise le club MMA Baisieux à utiliser, sans contrepartie financière, son image (photo ou vidéo) captée lors des entraînements, stages, compétitions ou événements organisés par le club, à des fins de communication interne ou externe (site web, réseaux sociaux, affiches, etc.).\n\nTout refus d’autorisation doit être signalé explicitement par une lettre manuscrite remise au bureau du club après acceptation du présent règlement. En l’absence de cette notification écrite, le consentement est considéré comme accordé."
     }
-  ]
+  ],
+  "footer": "En approuvant ce règlement, l’adhérent reconnaît en avoir pris connaissance et s’engage à le respecter."
 }

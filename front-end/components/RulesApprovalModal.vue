@@ -2,7 +2,7 @@
     <TheModal :showClose="false" :isOpen="isOpen" title="Règlement intérieur" @close="onAttemptClose">
         <div class="space-y-4">
             <!-- Contenu (scrollable) -->
-            <div class="border rounded-md p-4 max-h-64 overflow-y-auto">
+            <div class="border rounded-md p-4 max-h-[55vh] overflow-y-auto">
                 <template v-if="loading">
                     <p class="text-sm text-text-muted">Chargement du règlement…</p>
                 </template>

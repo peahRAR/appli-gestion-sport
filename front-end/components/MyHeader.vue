@@ -29,6 +29,10 @@
             @click="toggleMenu">
             Déclarations d'assurance
           </NuxtLink>
+          <NuxtLink class="block px-4 py-2 text-text hover:bg-surface-2 cursor-pointer" to="/reglement"
+            @click="toggleMenu">
+            Règlement
+          </NuxtLink>
           <NuxtLink class="block px-4 py-2 text-text hover:bg-surface-2 cursor-pointer" to="/tutoriel"
             @click="toggleMenu">
             Tutoriel

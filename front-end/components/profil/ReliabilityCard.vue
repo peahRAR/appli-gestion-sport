@@ -63,7 +63,7 @@
           <li>Une croix compte pendant 3 semaines. 3 croix = 4 semaines de pénalité.</li>
           <li>Nouvelle croix pendant la pénalité = compte bloqué jusqu'à la fin de celle-ci.</li>
         </ul>
-        <NuxtLink to="/terms" class="mt-2 inline-block underline">Lire le règlement complet</NuxtLink>
+        <NuxtLink to="/reglement#article-4" class="mt-2 inline-block min-h-11 py-2 underline">Lire le règlement complet</NuxtLink>
       </details>
     </template>
   </section>

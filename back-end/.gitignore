@@ -59,3 +59,5 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 mma-baisieux-9d3b39cfa296.json
 mma-baisieux-f9fcae8661ce.json
 *.pem
+# Environnement de test local (copie de la base, données personnelles)
+/.local-dev

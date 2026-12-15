@@ -6,9 +6,15 @@ import { DisciplineEventType } from './discipline.rules';
 // Journal du système de croix. Une ligne `late_cancel` ou `no_show` EST une
 // croix ; `penalty_end` trace la fin d'une pénalité. Le nom et la date du cours
 // sont recopiés car le cours est supprimé quelques jours après sa tenue.
+// Noms identiques à la migration 1797292800000 : la synchronisation
+// automatique (TYPEORM_SYNC) ne les recrée pas et conserve l'index partiel.
 @Entity('discipline_event')
-@Index(['userId', 'createdAt'])
-@Index(['type', 'createdAt'])
+@Index('IDX_discipline_event_user_created', ['userId', 'createdAt'])
+@Index('IDX_discipline_event_type_created', ['type', 'createdAt'])
+@Index('IDX_discipline_event_no_show_once', ['userId', 'eventId'], {
+  unique: true,
+  where: `"type" = 'no_show' AND "eventId" IS NOT NULL`,
+})
 export class DisciplineEvent {
   @PrimaryGeneratedColumn()
   id: number;

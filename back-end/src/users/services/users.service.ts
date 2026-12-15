@@ -495,6 +495,12 @@ async update(id: string, updateUserDto: UpdateUserDto): Promise<User | undefined
     date_subscribe: user.date_subscribe,
   };
 
+  if (has('gender')) {
+    if (typeof updateUserDto.gender !== 'boolean') {
+      throw new BadRequestException('Sexe invalide.');
+    }
+    (userDto as any).gender = updateUserDto.gender;
+  }
   if (has('grade')) {
     if (!GRADE_VALUES.includes(updateUserDto.grade as any)) {
       throw new BadRequestException('Grade invalide.');

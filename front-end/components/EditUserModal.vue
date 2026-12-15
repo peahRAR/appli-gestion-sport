@@ -5,7 +5,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3">
                 <!-- Col gauche: Avatar + nom -->
                 <div class="relative p-6 md:p-8 flex flex-col items-center justify-center">
-                    <Avatar :src="user?.avatar" :gender="user?.gender" />
+                    <Avatar :src="user?.avatar" :gender="localUser.gender === true" />
                     <UploadAvatar
                         :key="user?.id"
                         :user-avatar="user?.avatar"
@@ -74,6 +74,27 @@
                                 <template v-else>
                                     {{ formatBirthday(user?.birthday) }}
                                 </template>
+                            </dd>
+                        </div>
+
+                        <!-- Sexe -->
+                        <div>
+                            <dt class="text-xs font-semibold tracking-wide text-white">Sexe</dt>
+                            <dd class="mt-1 text-sm text-white">
+                                <div class="flex gap-2" role="radiogroup" aria-label="Sexe">
+                                    <button type="button" role="radio" :aria-checked="localUser.gender === true"
+                                        @click="localUser.gender = true"
+                                        :class="localUser.gender === true ? 'bg-white text-blue-700' : 'bg-white/10 text-white'"
+                                        class="min-h-11 flex-1 rounded-md border border-white/40 px-3 font-medium">
+                                        Homme
+                                    </button>
+                                    <button type="button" role="radio" :aria-checked="localUser.gender === false"
+                                        @click="localUser.gender = false"
+                                        :class="localUser.gender === false ? 'bg-white text-pink-700' : 'bg-white/10 text-white'"
+                                        class="min-h-11 flex-1 rounded-md border border-white/40 px-3 font-medium">
+                                        Femme
+                                    </button>
+                                </div>
                             </dd>
                         </div>
 
@@ -277,6 +298,7 @@ export default {
             localUser: {
                 firstname: this.user?.firstname || "",
                 name: this.user?.name || "",
+                gender: typeof this.user?.gender === "boolean" ? this.user.gender : null,
                 birthday: this.toInputDate(this.user?.birthday) || "",
                 date_payment: this.toInputDate(this.user?.date_payment) || "",
                 date_end_pay: this.toInputDate(this.user?.date_end_pay) || "",
@@ -297,6 +319,7 @@ export default {
                 this.localUser = {
                     firstname: u?.firstname || "",
                     name: u?.name || "",
+                    gender: typeof u?.gender === "boolean" ? u.gender : null,
                     birthday: this.toInputDate(u?.birthday) || "",
                     date_payment: this.toInputDate(u?.date_payment) || "",
                     date_end_pay: this.toInputDate(u?.date_end_pay) || "",
@@ -354,6 +377,8 @@ export default {
                 firstname: this.localUser.firstname || null,
                 name: this.localUser.name || null,
                 birthday: this.localUser.birthday || null,
+                // N'envoie le sexe que s'il est connu (le back refuse autre chose qu'un booléen).
+                ...(typeof this.localUser.gender === "boolean" ? { gender: this.localUser.gender } : {}),
                 date_payment: this.localUser.date_payment || null,
                 date_end_pay: this.localUser.date_end_pay || null,
                 avatar: this.avatarBlob, // Blob | null — géré côté parent (multipart si présent)

@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
   UseGuards,
   forwardRef,
   Inject,
@@ -25,10 +26,16 @@ import { Public } from 'src/common/decorators/public.decorator';
 import { UserIdOradminRoleGuard } from '../common/guard/users.guard';
 import { SelfOrSuperAdminGuard } from '../common/guard/self-or-superadmin.guard';
 import { AdminRoleGuard } from '../common/guard/admin.guard';
+import { SuperadminRoleGuard } from '../common/guard/super-admin.guard';
+import { AuditLogService } from '../audit/services/audit-log.service';
 import { ListsMembersService } from 'src/lists-members/lists-members.service';
 import { ConfigService } from '@nestjs/config';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { isAdminRole } from '../common/utils/roles';
+
+const ADMIN_ONLY_FIELDS = ['grade', 'formation', 'name', 'firstname', 'gender', 'birthday'];
+const BULK_DELETE_MAX = 500;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Controller('users')
 export class UsersController {
@@ -42,6 +49,7 @@ export class UsersController {
     @Inject(forwardRef(() => ListsMembersService))
     private readonly listsMembersService: ListsMembersService,
     private readonly configService: ConfigService,
+    private readonly auditLogService: AuditLogService,
   ) { }
 
   async onModuleInit() {
@@ -200,14 +208,15 @@ export class UsersController {
       delete data.license;
     }
 
-    // Photo de profil et grade/formation FMMAF réservés aux administrateurs
-    // (lecture seule pour l'utilisateur lui-même) — UserIdOradminRoleGuard
-    // laisse passer le self-service, donc c'est ici qu'on distingue les deux cas.
+    // Photo de profil, identité (nom, prénom, sexe, date de naissance) et
+    // grade/formation FMMAF réservés aux administrateurs (lecture seule pour
+    // l'utilisateur lui-même) — UserIdOradminRoleGuard laisse passer le
+    // self-service, donc c'est ici qu'on distingue les deux cas.
     const targetsAdminOnlyField = !!file
-      || (data && typeof data === 'object' && ('grade' in data || 'formation' in data));
+      || (data && typeof data === 'object' && ADMIN_ONLY_FIELDS.some(f => f in data));
     if (targetsAdminOnlyField && !isAdminRole(req.user?.role)) {
       throw new ForbiddenException(
-        'Seul un administrateur peut modifier la photo de profil, le grade ou la formation.',
+        'Seul un administrateur peut modifier la photo de profil, le nom, le prénom, le sexe, la date de naissance, le grade ou la formation.',
       );
     }
 
@@ -235,10 +244,52 @@ export class UsersController {
     if (!user) {
       throw new NotFoundException('Utilisateur non trouvé');
     }
+    return this.deleteUserAndData(id, !!user.avatar);
+  }
 
+  // Suppression groupée — Super Admin uniquement. Chaque compte est supprimé
+  // indépendamment : un échec sur l'un n'empêche pas la suppression des autres,
+  // et la réponse détaille ce qui a été fait.
+  @UseGuards(SuperadminRoleGuard)
+  @Post('bulk-delete')
+  async bulkRemove(@Body() body: { ids?: unknown }, @Request() req) {
+    const ids = Array.isArray(body?.ids) ? body.ids : null;
+    if (!ids || ids.length === 0 || ids.length > BULK_DELETE_MAX
+      || !ids.every(id => typeof id === 'string' && UUID_RE.test(id))) {
+      throw new BadRequestException(
+        `La liste d'identifiants est invalide (entre 1 et ${BULK_DELETE_MAX} comptes).`,
+      );
+    }
+    const uniqueIds = [...new Set(ids as string[])];
+    if (uniqueIds.includes(req.user?.id)) {
+      throw new BadRequestException('Tu ne peux pas supprimer ton propre compte avec la suppression groupée.');
+    }
+
+    const deleted: string[] = [];
+    const failed: string[] = [];
+    for (const id of uniqueIds) {
+      try {
+        const user = await this.usersService.findOne(id);
+        if (!user) {
+          failed.push(id);
+          continue;
+        }
+        await this.deleteUserAndData(id, !!user.avatar);
+        deleted.push(id);
+      } catch (error) {
+        this.logger.warn(`Suppression groupée : échec pour ${id}: ${error?.message || error}`);
+        failed.push(id);
+      }
+    }
+
+    await this.auditLogService.record(req.user.id, 'bulk_delete_users', deleted.length);
+    return { deletedCount: deleted.length, deleted, failed };
+  }
+
+  private async deleteUserAndData(id: string, hasAvatar: boolean): Promise<void> {
     await this.listsMembersService.removeAllByUserId(id);
 
-    if (user.avatar) {
+    if (hasAvatar) {
       // Best-effort: an unreachable/misconfigured storage bucket must never
       // block account deletion itself (a security-relevant action) — an
       // orphaned avatar folder is a much smaller problem than an account
@@ -251,7 +302,7 @@ export class UsersController {
       }
     }
 
-    return this.usersService.remove(id);
+    await this.usersService.remove(id);
   }
 
   private async deleteFolderFromGCS(folderPath: string): Promise<void> {

@@ -67,6 +67,12 @@ export class UpdateUserDto {
   @IsOptional()
   approove_rules?: boolean;
 
+  // Réservé aux administrateurs (vérifié dans UsersController.update()).
+  // true = homme, false = femme (même convention qu'à l'inscription).
+  @IsBoolean()
+  @IsOptional()
+  gender?: boolean;
+
   // Réservés aux administrateurs (vérifié dans UsersController.update()) et
   // pertinents uniquement pour un licencié FMMAF.
   @IsIn(GRADE_VALUES)

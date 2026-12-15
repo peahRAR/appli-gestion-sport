@@ -11,7 +11,8 @@ import { EncryptionService } from './services/encryption.service';
 import { EmailService } from './services/email.service';
 import { KeyHolderModule } from '../keyholder/keyholder.module'
 import { UserLicense } from './entities/user-license.entity';
-import { Federation } from '../federations/federations.entity';  
+import { Federation } from '../federations/federations.entity';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { Federation } from '../federations/federations.entity';
       Federation,]),
     forwardRef(() => ListsMembersModule),
     forwardRef(() => KeyHolderModule),
+    AuditModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

@@ -9,15 +9,28 @@
           </h1>
           <StandaloneRefreshButton @refresh="refreshAll" />
         </div>
-        <!-- Inactive Users Table -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
-          <inactive-users-table :inactive-users="filterUsers(false)" :pageSize="10" @reactivate="reactivateUser"
-            @delete="deleteUser" />
+        <!-- Comptes en attente d'activation (isActive = false) -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <BulkSelectableUserList ref="pendingList" title="Comptes en attente d'activation"
+            empty-text="Aucun compte en attente d'activation." reactivate-label="Activer"
+            :users="filterUsers(false)" :can-delete="getUserRole() === 2" :busy="bulkBusy"
+            @selection-start="clearOtherSelection('pendingList')"
+            @reactivate="reactivateUser" @delete="deleteUser"
+            @bulk-reactivate="bulkActivate" @bulk-delete="bulkDelete" />
         </div>
-        <!-- Comptes désactivés automatiquement pour inactivité (distinct de la table ci-dessus) -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
-          <InactivityDeactivatedTable :users="inactivityDeactivatedUsers" @reactivate="reactivateInactivityAccount"
-            @delete="deleteUser" />
+        <!-- Comptes désactivés automatiquement pour inactivité (distinct de la liste ci-dessus) -->
+        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+          <BulkSelectableUserList ref="inactivityList" title="Comptes désactivés pour inactivité"
+            empty-text="Aucun compte désactivé pour inactivité." reactivate-label="Réactiver"
+            :users="inactivityDeactivatedUsers" :can-delete="getUserRole() === 2" :busy="bulkBusy"
+            @selection-start="clearOtherSelection('inactivityList')"
+            @reactivate="reactivateInactivityAccount" @delete="deleteUser"
+            @bulk-reactivate="bulkReactivateInactivity" @bulk-delete="bulkDelete">
+            <template #details="{ user }">
+              Dernière connexion : {{ user.last_login_at ? formatDate(user.last_login_at) : "jamais" }}
+              · Désactivé le {{ user.deactivated_at ? formatDate(user.deactivated_at) : "—" }}
+            </template>
+          </BulkSelectableUserList>
         </div>
         <!-- USERS List -->
         <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
@@ -103,6 +116,7 @@ export default {
       licensesCache: new Map(),
       alerts: [],
       inactivityDeactivatedUsers: [],
+      bulkBusy: false,
       sortByList: [
         { cat: "Nom", value: "name" },
         { cat: "Prénom", value: "firstname" },
@@ -503,6 +517,93 @@ export default {
           error
         );
         // Afficher un message d'erreur ou effectuer d'autres actions en cas d'erreur
+      }
+    },
+    // Une seule barre d'actions groupées à la fois : commencer une sélection
+    // dans une liste vide la sélection de l'autre.
+    clearOtherSelection(activeRef) {
+      for (const r of ["pendingList", "inactivityList"]) {
+        if (r !== activeRef) this.$refs[r]?.clearSelection();
+      }
+    },
+    showResult(message) {
+      this.openErrorModal();
+      this.errorMessage = message;
+    },
+    // Les endpoints d'activation sont unitaires (un email par compte) : on les
+    // enchaîne un par un pour ne pas saturer le serveur d'emails.
+    async runSequential(users, buildRequest) {
+      const token = localStorage.getItem("accessToken");
+      const url = this.getUrl();
+      let ok = 0;
+      for (const user of users) {
+        try {
+          const { path, method } = buildRequest(user);
+          const res = await fetch(`${url}${path}`, {
+            method,
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) ok++;
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      return ok;
+    },
+    async bulkActivate(users) {
+      this.bulkBusy = true;
+      try {
+        const ok = await this.runSequential(users, u => ({ path: `/admin/${u.id}`, method: "PATCH" }));
+        this.$refs.pendingList?.clearSelection();
+        await this.loadAllUsers();
+        this.showResult(ok === users.length
+          ? `${ok} compte(s) activé(s).`
+          : `${ok} compte(s) activé(s) sur ${users.length}. Les autres ont échoué, réessaie.`);
+      } finally {
+        this.bulkBusy = false;
+      }
+    },
+    async bulkReactivateInactivity(users) {
+      this.bulkBusy = true;
+      try {
+        const ok = await this.runSequential(users, u => ({ path: `/users/${u.id}/reactivate`, method: "PATCH" }));
+        this.$refs.inactivityList?.clearSelection();
+        await this.loadInactivityDeactivatedUsers();
+        await this.loadAllUsers();
+        this.showResult(ok === users.length
+          ? `${ok} compte(s) réactivé(s).`
+          : `${ok} compte(s) réactivé(s) sur ${users.length}. Les autres ont échoué, réessaie.`);
+      } finally {
+        this.bulkBusy = false;
+      }
+    },
+    async bulkDelete(users) {
+      this.bulkBusy = true;
+      try {
+        const token = localStorage.getItem("accessToken");
+        const url = this.getUrl();
+        const res = await fetch(`${url}/users/bulk-delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ ids: users.map(u => u.id) }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.message || `HTTP ${res.status}`);
+        }
+        const { deletedCount, failed } = await res.json();
+        this.$refs.pendingList?.clearSelection();
+        this.$refs.inactivityList?.clearSelection();
+        await this.loadAllUsers();
+        await this.loadInactivityDeactivatedUsers();
+        this.showResult(failed.length === 0
+          ? `${deletedCount} compte(s) supprimé(s).`
+          : `${deletedCount} compte(s) supprimé(s), ${failed.length} n'ont pas pu l'être.`);
+      } catch (error) {
+        console.error(error);
+        this.showResult(`Erreur lors de la suppression groupée : ${error.message}`);
+      } finally {
+        this.bulkBusy = false;
       }
     },
     async loadInactivityDeactivatedUsers() {

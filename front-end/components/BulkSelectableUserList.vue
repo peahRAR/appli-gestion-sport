@@ -90,7 +90,7 @@
       <transition name="bulkbar">
         <div
           v-if="selectedIds.length > 0"
-          class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface px-3 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.25)]"
+          class="fixed inset-x-0 bottom-0 z-[45] border-t border-border bg-surface px-3 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.25)]"
           style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
         >
           <p class="mb-2 text-center text-sm font-medium">

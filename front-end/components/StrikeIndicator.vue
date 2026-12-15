@@ -1,11 +1,10 @@
 <template>
-  <!-- Pastille permanente : nombre de croix, ou pénalité / blocage en cours -->
+  <!-- Pastille permanente (en-tête) : nombre de croix, ou pénalité / blocage en cours -->
   <NuxtLink
     v-if="report && !hidden"
     to="/profil#fiabilite"
-    class="fixed left-3 z-40 flex min-h-11 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold shadow-lg"
+    class="flex min-h-11 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold"
     :class="tone.classes"
-    style="bottom: max(1rem, env(safe-area-inset-bottom))"
     :aria-label="tone.aria"
   >
     <span aria-hidden="true" class="flex gap-0.5">

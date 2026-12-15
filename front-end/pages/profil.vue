@@ -4,7 +4,7 @@
     <div v-else class="container mx-auto px-4 py-8 min-h-screen">
       <h1 class="text-3xl font-bold mb-8">Profil Utilisateur</h1>
       <UserInfo ref="userInfo" :user="user" :baseUrl="getUrl()" />
-      <ReliabilityCard class="my-6 scroll-mt-4" anchor="fiabilite" title="Mes croix" :report="disciplineReport" />
+      <ReliabilityCard class="my-6 scroll-mt-24" anchor="fiabilite" title="Mes croix" :report="disciplineReport" />
       <UserActions :isEditing="isEditing" @editProfile="editProfile" @confirmDelete="confirmDelete"
         @openModal="openModal" />
       <ThemeSettings />

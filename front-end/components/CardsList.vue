@@ -1,13 +1,14 @@
 <template>
   <div>
     <TheSkeleton v-if="loading" />
-    <div class="min-h-screen" v-else>
-      <div class="flex justify-end px-2 mb-2">
+    <div class="min-h-screen pt-3" v-else>
+      <div class="mb-3 flex items-center justify-between gap-2 px-3">
+        <h1 class="text-xl font-bold text-text">Prochains cours</h1>
         <StandaloneRefreshButton @refresh="initialization" />
       </div>
       <TheAlert class="mx-2 rounded-sm mb-4" :alerts="alerts" />
       <NoEvents v-if="events.length < 1" />
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <EventCard v-for="(event, index) in formattedEvents" :key="event.id" :event="event" @open-modal="openModal"
           @participate="participate" @toggle-overflow="toggleOverflow" />
       </div>
@@ -75,6 +76,7 @@ import EventCard from './EventCard.vue';
 import ParticipantsListModal from './ParticipantsListModal.vue';
 import ParticipantDetailsModal from './ParticipantDetailsModal.vue';
 import { useDiscipline, formatDay } from '~/composables/useDiscipline';
+import { useToast } from '~/composables/useToast';
 import AlertBubble from './AlertBubble.vue';
 import { formatDate } from '~/composables/useDateFormat';
 
@@ -318,11 +320,18 @@ export default {
     },
 
     //Gestion de participation a un event
+    setBusy(event, busy) {
+      const target = this.events.find(e => e.id === event.id);
+      if (target) target.busy = busy;
+    },
     async participate(event, value) {
+      if (event.busy) return; // anti double-tap
       // Se désinscrire d'une place (pas de la liste d'attente) : on vérifie
       // d'abord auprès du serveur si ça donnerait une croix.
       if (!value && event.isParticipating === true) {
+        this.setBusy(event, true);
         const preview = await this.fetchCancelPreview(event);
+        this.setBusy(event, false);
         if (preview?.wouldStrike) {
           this.lateCancel = { event, preview };
           return;
@@ -347,6 +356,7 @@ export default {
       }
     },
     async sendParticipation(event, value) {
+      this.setBusy(event, true);
       try {
         const token = this.getToken();
         const url = this.getUrl();
@@ -372,11 +382,17 @@ export default {
           this.events[index].waitlistPosition = state.waitlistPosition;
           this.events[index].places = state.places;
         }
+        const { show } = useToast();
+        if (state.isParticipant) show("C'est noté, tu es inscrit !");
+        else if (state.waitlistPosition != null) show(`Ajouté à la liste d'attente (n°${state.waitlistPosition})`, "info");
+        else if (event.waitlistPosition != null) show("Tu as quitté la liste d'attente", "info");
+        else show("Tu es désinscrit", "info");
       } catch (error) {
         console.error("Error updating participation status:", error);
         this.errorMessage = error.message;
         this.showErrorModal = true;
       } finally {
+        this.setBusy(event, false);
         // Croix / pénalité éventuelles : met à jour la pastille.
         useDiscipline().refresh();
       }

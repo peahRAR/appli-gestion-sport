@@ -31,7 +31,7 @@
           <span aria-hidden="true">{{ e.type === "penalty_end" ? "✅" : "❌" }}</span>
           <strong class="capitalize">{{ fullName(e.user) }}</strong>
           <template v-if="e.type === 'late_cancel'">
-            s'est désinscrit<template v-if="e.details?.hoursBefore != null"> {{ formatHours(e.details.hoursBefore) }} avant</template>
+            s'est désinscrit{{ e.details?.hoursBefore != null ? ` ${formatHours(e.details.hoursBefore)} avant` : "" }}
             le cours « {{ e.eventName || "?" }} » du {{ formatDayTime(e.eventDate) }}.
           </template>
           <template v-else-if="e.type === 'no_show'">

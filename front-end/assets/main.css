@@ -74,3 +74,15 @@ html.dark body {
   background-color: var(--color-bg);
   color: var(--color-text);
 }
+
+/* Barre de navigation du bas (BottomNav.vue) : les éléments flottants se
+   placent au-dessus via var(--bottom-nav-h), et le contenu n'est jamais masqué. */
+:root {
+  --bottom-nav-h: 0px;
+}
+html.has-bottom-nav {
+  --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+}
+html.has-bottom-nav body {
+  padding-bottom: var(--bottom-nav-h);
+}

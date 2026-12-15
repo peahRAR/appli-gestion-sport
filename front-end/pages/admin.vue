@@ -10,7 +10,7 @@
           <StandaloneRefreshButton @refresh="refreshAll" />
         </div>
         <!-- Onglets : une section à la fois, pensé pour le mobile -->
-        <nav class="sticky top-0 z-30 -mx-0 mb-4 bg-bg/95 backdrop-blur px-2 py-2" aria-label="Sections de l'administration">
+        <nav class="mb-4 px-2 py-2" aria-label="Sections de l'administration">
           <div class="flex gap-2 overflow-x-auto pb-1" role="tablist">
             <button v-for="t in adminTabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id"
               class="relative min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"

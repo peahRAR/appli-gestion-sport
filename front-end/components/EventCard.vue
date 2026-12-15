@@ -1,204 +1,172 @@
 <template>
-    <div class="card">
-        <div class="bg-surface rounded-lg relative shadow-md overflow-hidden border border-border mx-2">
-            <div class="py-2 px-4 flex justify-between">
-                <!--TOP CARD -->
-                <h2 class="text-lg font-semibold text-text">{{ event.formattedDate }}</h2>
-
-                <div class="flex flex-row justify-between items-center rounded-sm px-1 cursor-pointer"
-                    :class="placesClass">
-                    <Icon name="streamline:tickets-solid" class="mr-1" />
-                    <p class="text-text font-semibold text-xs">
-                        {{ event.places }}
-                    </p>
-                </div>
+    <article class="mx-2 flex flex-col rounded-2xl border bg-surface p-4 shadow-sm"
+        :class="isParticipating ? 'border-green-600/60' : isWaitlisted ? 'border-amber-500/60' : 'border-border'">
+        <!-- En-tête : date, intitulé, statut -->
+        <div class="flex items-start gap-3">
+            <div class="flex w-14 shrink-0 flex-col items-center rounded-xl bg-surface-2 py-1.5 leading-tight"
+                aria-hidden="true">
+                <span class="text-[11px] font-semibold uppercase text-text-muted">{{ weekday }}</span>
+                <span class="text-2xl font-bold text-text">{{ dayNumber }}</span>
+                <span class="text-[11px] uppercase text-text-muted">{{ month }}</span>
             </div>
-            <hr>
 
-            <!--BODY CARD-->
-            <div class="flex flex-col py-2 px-4">
-                <div class="flex justify-between items-center">
-                    <!--Event Name-->
-                    <h3 class="text-lg font-semibold text-text uppercase">
-                        {{ event.name_event }}
-                    </h3>
-
-                    <!--Coach Name-->
-                    <div class="flex items-center">
-                        <Icon name="material-symbols:sports-mma" class="text-xl mr-1" />
-                        <p class="text-text-muted">{{ event.coach }}</p>
-                    </div>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                    <h3 class="truncate text-lg font-bold uppercase text-text">{{ event.name_event }}</h3>
+                    <span v-if="status" class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
+                        :class="status.classes">{{ status.label }}</span>
                 </div>
-
-                <!--Time & Duration-->
-                <div class="time flex items-center">
-                    <Icon name="material-symbols:nest-clock-farsight-analog-outline" class="mr-1 text-xl" />
-                    <p class="text-text font-semibold">De:</p>
-                    <p class="text-text font-semibold ml-1">
-                        {{ event.formattedTime }} à {{ event.formattedEndTime }}
-                    </p>
-
-                    <p class="text-text-muted ml-1">
-                        ({{ event.formattedDuration }})
-                    </p>
-                </div>
-
-                <!--More informations-->
-                <div v-if="event.overview" class="flex flex-col my-4">
-                    <p class="text-text-muted mb-4 p-1 text-left" :class="{ 'line-clamp-3': !event.showOverflow }">
-                        {{ event.overview }}
-                    </p>
-                    <button @click="emitToggleOverflow"
-                        class="text-text font-semibold text-sm text-center focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-                        v-if="event.overview.length > 150 || showOverflow">
-                        Afficher {{ event.showOverflow ? "moins &#x25B2;" : "plus &#x25BC;" }}
-                    </button>
-                </div>
-
-                <div class="flex justify-center items-center">
-                    <!--Affichage des participants ici-->
-                    <Icon v-if="participants === 1" name="fa6-solid:user" class="mr-1" />
-                    <Icon v-if="participants > 1" name="fa6-solid:people-group" class="mr-1" />
-                    <div class="partipants font-bold">
-                        <div v-if="participants > 0" @click="openModal(event)"
-                            class="clickable inline-block underline cursor-pointer">
-                            <span class="pr-2">{{ participants }} {{ participantWord }}</span>
-                        </div>
-                        <span>
-                            {{ participantMessage }}
-                        </span>
-                    </div>
-                </div>
-
-                <p v-if="isWaitlisted" class="text-center text-sm text-text-muted mt-2">
-                    Cours complet : vous êtes en liste d'attente, position n°{{ event.waitlistPosition }}.
-                    Vous serez inscrit automatiquement si une place se libère.
+                <p class="mt-0.5 flex items-center gap-1 text-sm text-text">
+                    <Icon name="ph:clock" class="shrink-0 text-base text-text-muted" aria-hidden="true" />
+                    <span class="sr-only">{{ event.formattedDate }},</span>
+                    {{ event.formattedTime }} – {{ event.formattedEndTime }}
+                    <span class="text-text-muted">({{ event.formattedDuration }})</span>
                 </p>
-
-                <p v-if="event.registrationLocked" class="mt-3 rounded-md bg-surface-2 px-3 py-2 text-center text-sm font-medium text-text-muted">
-                    🔒 Inscriptions et désinscriptions fermées (moins de 90 min avant le cours).
+                <p class="flex items-center gap-1 text-sm text-text-muted">
+                    <Icon name="material-symbols:sports-mma" class="shrink-0 text-base" aria-hidden="true" />
+                    {{ event.coach }}
                 </p>
-                <p v-else-if="event.isParticipating === true" class="mt-3 text-center text-xs text-text-muted">
-                    <template v-if="inLateCancelZone">
-                        ⚠️ Se désinscrire maintenant peut donner une croix rouge.
-                    </template>
-                    <template v-else>
-                        Désinscription sans croix jusqu'à {{ lateCancelDeadline }}.
-                    </template>
-                </p>
-
-                <!--Buttons-->
-                <div class="flex items-center justify-between mt-4">
-                    <div class="buttons w-full flex flex-col font-semibold">
-                        <button @click.stop="participate(event, true)" @mousedown="isPresentButtonActive = true"
-                            @mouseup="isPresentButtonActive = false" @mouseleave="isPresentButtonActive = false"
-                            :class="[presentButtonClass, { 'cursor-not-allowed opacity-60': event.registrationLocked || event.isParticipating === true || isWaitlisted }]"
-                            :disabled="event.registrationLocked || event.isParticipating === true || isWaitlisted"
-                            class="border border-border-strong drop-shadow-lg py-1 px-3 rounded-sm mb-2 flex justify-center items-center">
-                            {{ presentButtonLabel }}
-                        </button>
-                        <button @click.stop="participate(event, false)" @mousedown="isAbsentButtonActive = true"
-                            @mouseup="isAbsentButtonActive = false" @mouseleave="isAbsentButtonActive = false"
-                            :class="[absentButtonClass, { 'cursor-not-allowed': absentDisabled, 'opacity-60': event.registrationLocked }]"
-                            :disabled="absentDisabled || event.registrationLocked"
-                            class="border border-border-strong drop-shadow-lg py-1 px-3 rounded-sm mb-2 flex justify-center items-center">
-                            {{ isWaitlisted ? "Quitter la file" : "Absent" }}
-                        </button>
-                    </div>
-                </div>
             </div>
         </div>
-    </div>
+
+        <!-- Description -->
+        <div v-if="event.overview" class="mt-3">
+            <p class="whitespace-pre-line text-sm text-text-muted" :class="{ 'line-clamp-3': !event.showOverflow }">
+                {{ event.overview }}
+            </p>
+            <button v-if="event.overview.length > 150" type="button"
+                class="mt-1 min-h-11 text-sm font-semibold text-text underline-offset-2 hover:underline"
+                @click="$emit('toggle-overflow', event.id)">
+                {{ event.showOverflow ? "Voir moins ▲" : "Voir plus ▼" }}
+            </button>
+        </div>
+
+        <!-- Jauge de places (cliquable : liste des participants) -->
+        <button type="button" class="mt-3 w-full text-left disabled:cursor-default" :disabled="participants === 0"
+            :aria-label="`${participants} inscrits sur ${event.totalPlaces}. Voir la liste des participants`"
+            @click="$emit('open-modal', event)">
+            <div class="h-2 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                <div class="h-full rounded-full transition-all" :class="gaugeColor" :style="{ width: `${fillPercent}%` }"></div>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-sm">
+                <span class="flex items-center gap-1 font-medium text-text" :class="{ underline: participants > 0 }">
+                    <Icon name="ph:users-three" class="text-base" aria-hidden="true" />
+                    {{ participants }}/{{ event.totalPlaces }} inscrit{{ participants > 1 ? "s" : "" }}
+                </span>
+                <span :class="event.places === 0 ? 'font-semibold text-red-600' : 'text-text-muted'">
+                    {{ event.places === 0 ? "Complet" : `${event.places} place${event.places > 1 ? "s" : ""}` }}
+                </span>
+            </div>
+        </button>
+
+        <!-- Information contextuelle -->
+        <p v-if="event.registrationLocked" class="sr-only">
+            Inscriptions et désinscriptions fermées : le cours commence dans moins de 90 minutes.
+        </p>
+        <p v-else-if="isWaitlisted" class="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-center text-sm text-amber-900 dark:text-amber-200">
+            Tu es n°{{ event.waitlistPosition }} en liste d'attente : tu seras inscrit automatiquement si une place se libère.
+        </p>
+        <p v-else-if="isParticipating" class="mt-3 text-center text-xs"
+            :class="inLateCancelZone ? 'font-semibold text-red-600' : 'text-text-muted'">
+            <template v-if="inLateCancelZone">⚠️ Se désinscrire maintenant peut donner une croix rouge.</template>
+            <template v-else>Désinscription sans croix jusqu'à {{ lateCancelDeadline }}.</template>
+        </p>
+
+        <!-- Action principale -->
+        <button type="button" class="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+            :class="action.classes" :disabled="action.disabled || event.busy" @click="onAction">
+            <Icon v-if="event.busy" name="svg-spinners:180-ring" class="text-lg" aria-hidden="true" />
+            <Icon v-else-if="action.icon" :name="action.icon" class="text-lg" aria-hidden="true" />
+            {{ action.label }}
+        </button>
+    </article>
 </template>
 
 <script>
+const LATE_CANCEL_HOURS = 6;
+
 export default {
     props: {
-        event: Object,
+        event: { type: Object, required: true },
     },
-    data() {
-        return {
-            showOverflow: false,
-            isPresentButtonActive: false,
-            isAbsentButtonActive: false,
-        };
-    },
-    methods: {
-        openModal(event) {
-            this.$emit('open-modal', event);
-        },
-        participate(event, value) {
-            if (!value && this.isWaitlisted) {
-                const confirmed = window.confirm(
-                    "Si vous quittez la liste d'attente, vous perdez votre place. Si vous vous réinscrivez ensuite, vous passerez en dernière position. Continuer ?"
-                );
-                if (!confirmed) return;
-            }
-            this.$emit('participate', event, value);
-        },
-        emitToggleOverflow() {
-            this.$emit('toggle-overflow', this.event.id);
-        },
-    },
+    emits: ["open-modal", "participate", "toggle-overflow"],
     computed: {
-        // Heure limite pour se désinscrire sans croix (6 h avant le cours).
+        start() {
+            return new Date(this.event.date_event);
+        },
+        weekday() {
+            return this.start.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+        },
+        dayNumber() {
+            return this.start.getDate();
+        },
+        month() {
+            return this.start.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+        },
+        isParticipating() {
+            return this.event.isParticipating === true;
+        },
+        isWaitlisted() {
+            return this.event.waitlistPosition != null;
+        },
+        participants() {
+            return this.event.totalPlaces - this.event.places;
+        },
+        fillPercent() {
+            if (!this.event.totalPlaces) return 0;
+            return Math.min(100, Math.round((this.participants / this.event.totalPlaces) * 100));
+        },
+        gaugeColor() {
+            if (this.event.places === 0) return "bg-red-500";
+            if (this.event.places <= this.event.totalPlaces * 0.2) return "bg-orange-500";
+            return "bg-green-600";
+        },
+        status() {
+            if (this.isParticipating) return { label: "Inscrit ✓", classes: "bg-green-600 text-white" };
+            if (this.isWaitlisted) return { label: `Attente n°${this.event.waitlistPosition}`, classes: "bg-amber-500 text-black" };
+            return null;
+        },
         lateCancelLimit() {
-            const start = new Date(this.event.date_event);
-            return isNaN(start) ? null : new Date(start.getTime() - 6 * 3600 * 1000);
+            return isNaN(this.start) ? null : new Date(this.start.getTime() - LATE_CANCEL_HOURS * 3600 * 1000);
         },
         inLateCancelZone() {
             return !!this.lateCancelLimit && Date.now() >= this.lateCancelLimit.getTime();
         },
         lateCancelDeadline() {
             if (!this.lateCancelLimit) return "";
-            return this.lateCancelLimit.toLocaleString("fr-FR", {
-                weekday: "long", hour: "2-digit", minute: "2-digit",
-            });
+            return this.lateCancelLimit.toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
         },
-        placesClass() {
-            if (this.event.places === 0) return 'bg-red-400';
-            if (this.event.places > 0 && this.event.places <= this.event.totalPlaces * 0.2) return 'bg-orange-500';
-            return 'bg-green-600';
-        },
-        presentButtonClass() {
-            if (this.event.isParticipating === true) {
-                return 'bg-green-600 text-white'; // Non cliquable et vert
+        action() {
+            if (this.event.registrationLocked) {
+                return { label: "Fermé (moins de 90 min avant)", icon: "ph:lock-simple", disabled: true, classes: "bg-surface-2 text-text-muted" };
             }
-            return 'bg-surface-2 text-text'; // Cliquable, état neutre
-        },
-        absentButtonClass() {
-            if (this.absentDisabled) {
-                return 'bg-red-600 text-white'; // Non cliquable et rouge
+            if (this.isParticipating) {
+                return { label: "Me désinscrire", icon: "ph:x-circle", classes: "border border-red-600/60 bg-transparent text-red-600 hover:bg-red-600/10" };
             }
-            return 'bg-surface-2 text-text'; // Cliquable, état neutre
-        },
-        isWaitlisted() {
-            return this.event.waitlistPosition != null;
-        },
-        absentDisabled() {
-            return this.event.isParticipating === false && !this.isWaitlisted;
-        },
-        presentButtonLabel() {
-            if (this.isWaitlisted) return `En liste d'attente (n°${this.event.waitlistPosition})`;
-            if (this.event.places === 0 && this.event.isParticipating !== true) return "Rejoindre la liste d'attente";
-            return 'Présent';
-        },
-        participants() {
-            return this.event.totalPlaces - this.event.places;
-        },
-        participantMessage() {
-            const participants = this.participants;
-            if (participants === 0) {
-                return "Il n'y a aucun participant pour le moment";
-            } else if (participants === 1) {
-                return "est inscrit à ce cours";
-            } else {
-                return `sont inscrits à ce cours`;
+            if (this.isWaitlisted) {
+                return { label: "Quitter la liste d'attente", icon: "ph:sign-out", classes: "border border-border bg-surface-2 text-text hover:bg-surface" };
             }
+            if (this.event.places === 0) {
+                return { label: "Rejoindre la liste d'attente", icon: "ph:hourglass-medium", classes: "bg-amber-500 text-black hover:bg-amber-400" };
+            }
+            return { label: "M'inscrire", icon: "ph:check-circle", classes: "bg-accent text-accent-fg hover:opacity-90" };
         },
-        participantWord() {
-            return this.participants === 1 ? 'participant' : 'participants';
-        }
+    },
+    methods: {
+        onAction() {
+            if (this.isParticipating) {
+                this.$emit("participate", this.event, false);
+                return;
+            }
+            if (this.isWaitlisted) {
+                const confirmed = window.confirm(
+                    "Si tu quittes la liste d'attente, tu perds ta place. Si tu te réinscris ensuite, tu passeras en dernière position. Continuer ?"
+                );
+                if (confirmed) this.$emit("participate", this.event, false);
+                return;
+            }
+            this.$emit("participate", this.event, true);
+        },
     },
 };
 </script>

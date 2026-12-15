@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="pwa?.needRefresh"
-    class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:left-auto z-50 max-w-sm mx-auto sm:mx-0 rounded-xl border border-border bg-surface shadow-lg p-4 flex items-center gap-3"
+    class="fixed bottom-[calc(var(--bottom-nav-h)+1rem)] inset-x-4 sm:inset-x-auto sm:right-4 sm:left-auto z-50 max-w-sm mx-auto sm:mx-0 rounded-xl border border-border bg-surface shadow-lg p-4 flex items-center gap-3"
   >
     <span class="text-sm text-text flex-1">Nouvelle version disponible.</span>
     <button

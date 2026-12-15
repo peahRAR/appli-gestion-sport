@@ -1,7 +1,7 @@
 <template>
   <transition name="modal">
     <div v-if="isOpen" @click="handleBackdropClick" ref="backdrop"
-      class="fixed p-2 inset-0 z-50 overflow-y-auto bg-black bg-opacity-50">
+      class="fixed p-2 inset-0 z-50 overflow-y-auto bg-black/50">
       <!--
         Un seul conteneur défilant (le fond, ci-dessus) : `items-center` +
         `overflow-y-auto` sur un flex ET un second `overflow-y-auto` sur la

@@ -8,6 +8,18 @@ export type Release = {
 
 export const releases: Release[] = [
   {
+    version: "2.0.0",
+    date: "2026-12-15",
+    title: "Version 2 : nouvelle navigation, croix contre les désistements de dernière minute",
+    changes: [
+      "Nouveautés — Navigation par icônes en bas de l'écran (Cours, Calendrier, Profil, Admin, Plus) et cartes de cours repensées : un seul bouton clair, une jauge des places et ton statut (inscrit, liste d'attente)",
+      "Nouveautés — Les inscriptions et désinscriptions ferment 90 minutes avant chaque cours",
+      "Nouveautés — Système de croix : se désinscrire moins de 6 h avant un cours ou être absent sans prévenir donne une croix rouge. 3 croix en 3 semaines = 4 semaines de pénalité (tu passes après les autres). Ton nombre de croix est toujours visible en haut de l'écran, et le détail dans ton profil",
+      "Attention — Le règlement a été mis à jour (articles 3 et 4) : il faut le relire et l'approuver à nouveau. Il est consultable à tout moment dans « Plus » → « Règlement »",
+      "Améliorations — Administration en onglets, actions groupées sur les comptes, journal des croix, et sécurité renforcée sur les données personnelles",
+    ],
+  },
+  {
     version: "1.8.2",
     date: "2026-10-13",
     title: "Rappel d'installation et correction de photos de profil incorrectes",

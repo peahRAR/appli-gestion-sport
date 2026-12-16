@@ -1,6 +1,6 @@
 <template>
   <div class="container mx-auto min-h-screen px-3 py-6 text-text">
-    <NuxtLink to="/tutoriel?mode=list" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
+    <NuxtLink to="/tutoriel" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
       <Icon name="ph:arrow-left" class="h-4 w-4" /> Retour au tutoriel
     </NuxtLink>
     <h1 class="text-2xl font-bold">Gérer le tutoriel</h1>

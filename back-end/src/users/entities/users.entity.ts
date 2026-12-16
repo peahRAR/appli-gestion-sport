@@ -116,6 +116,10 @@ export class User {
   @Column({ type: 'boolean', default: false })
   can_mark_absence: boolean;
 
+  // Droit délégué par le Super Admin de gérer le tutoriel (techniques, catégories).
+  @Column({ type: 'boolean', default: false })
+  can_edit_tutorials: boolean;
+
   @OneToMany(() => ListsMember, listsMember => listsMember.user, { cascade: ['remove'] })
   listsMembers: ListsMember[];
 

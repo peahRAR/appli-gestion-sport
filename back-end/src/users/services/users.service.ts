@@ -238,6 +238,7 @@ export class UsersService {
         'last_course_registration_at',
         'status',
         'can_mark_absence',
+        'can_edit_tutorials',
         'penalty_until',
         'blocked_until',
       ],

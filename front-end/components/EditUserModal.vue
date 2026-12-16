@@ -247,6 +247,18 @@
             <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_mark_absence"
                 :disabled="permissionSaving" @change="toggleAbsencePermission($event.target.checked)" />
         </label>
+        <!-- Délégation du droit de gérer le tutoriel : Super Admin uniquement -->
+        <label v-if="getUserRole() === 2"
+            class="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
+            <span>
+                <span class="block font-semibold">Peut gérer le tutoriel</span>
+                <span class="block text-xs text-text-muted">
+                    Ajouter, modifier et classer les techniques et catégories du tutoriel. Aucun autre droit.
+                </span>
+            </span>
+            <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_edit_tutorials"
+                :disabled="permissionSaving" @change="toggleTutorialPermission($event.target.checked)" />
+        </label>
         <p v-if="permissionError" class="mt-2 text-sm text-red-600">{{ permissionError }}</p>
 
         <!-- Boutons d'action -->
@@ -423,6 +435,24 @@ export default {
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 this.$emit("user-patched", { id: this.user.id, can_mark_absence: enabled });
+            } catch (error) {
+                console.error(error);
+                this.permissionError = "Impossible de modifier ce droit. Réessaie.";
+            } finally {
+                this.permissionSaving = false;
+            }
+        },
+        async toggleTutorialPermission(enabled) {
+            this.permissionSaving = true;
+            this.permissionError = "";
+            try {
+                const res = await fetch(`${this.baseUrl}/tutorials/editors/${this.user.id}`, {
+                    method: "PATCH",
+                    headers: { ...this.authHeaders(), "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                this.$emit("user-patched", { id: this.user.id, can_edit_tutorials: enabled });
             } catch (error) {
                 console.error(error);
                 this.permissionError = "Impossible de modifier ce droit. Réessaie.";

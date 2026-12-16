@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { EventsModule } from './events/events.module';
 import { ListsMembersModule } from './lists-members/lists-members.module';
 import { DisciplineModule } from './discipline/discipline.module';
+import { TutorialsModule } from './tutorials/tutorials.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { AlertModule } from './alert/alert.module';
@@ -54,7 +55,9 @@ export class AppModule  {
               rejectUnauthorized: false,
               ca: configService.get<string>('DATABASE_SSL_CA'),
             },
-            synchronize: configService.get<boolean>('TYPEORM_SYNC'),
+            // Les variables d'environnement sont des chaînes : « false » serait
+            // vrai en booléen. Seuls true / 'true' activent la synchronisation.
+            synchronize: [true, 'true'].includes(configService.get('TYPEORM_SYNC')),
           }),
         }),
         MailerModule.forRootAsync({
@@ -70,6 +73,7 @@ export class AppModule  {
         EventsModule,
         ListsMembersModule,
         DisciplineModule,
+        TutorialsModule,
         AuthModule,
         AdminModule,
         AlertModule,

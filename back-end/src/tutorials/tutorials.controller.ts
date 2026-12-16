@@ -26,11 +26,25 @@ export class TutorialsController {
   /** Tout membre connecté : le programme complet + son droit d'édition. */
   @Get()
   async list(@Request() req) {
-    const [categories, canEdit] = await Promise.all([
+    const [categories, canEdit, favoriteIds] = await Promise.all([
       this.tutorials.list(),
       this.tutorials.canEdit(req.user),
+      this.tutorials.favoriteIds(req.user.id),
     ]);
-    return { canEdit, colors: TUTORIAL_COLORS, categories };
+    return { canEdit, colors: TUTORIAL_COLORS, categories, favoriteIds };
+  }
+
+  /** Favoris : tout membre connecté, uniquement pour lui-même. */
+  @Put('techniques/:id/favorite')
+  @HttpCode(204)
+  addFavorite(@Param('id', ParseIntPipe) id: number, @Request() req) {
+    return this.tutorials.setFavorite(req.user.id, id, true);
+  }
+
+  @Delete('techniques/:id/favorite')
+  @HttpCode(204)
+  removeFavorite(@Param('id', ParseIntPipe) id: number, @Request() req) {
+    return this.tutorials.setFavorite(req.user.id, id, false);
   }
 
   // ---------- Catégories ----------

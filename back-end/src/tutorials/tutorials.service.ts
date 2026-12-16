@@ -3,6 +3,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { User } from '../users/entities/users.entity';
 import { TutorialCategory } from './tutorial-category.entity';
 import { TutorialTechnique } from './tutorial-technique.entity';
+import { TutorialFavorite } from './tutorial-favorite.entity';
 import {
   CategoryInput,
   TechniqueInput,
@@ -45,6 +46,36 @@ export class TutorialsService {
         .map(({ id, name, theme, label, youtubeId, startSeconds, endSeconds, categoryId }) =>
           ({ id, name, theme, label, youtubeId, startSeconds, endSeconds, categoryId })),
     }));
+  }
+
+  // ---------- Favoris (chaque membre, pour lui-même) ----------
+
+  async favoriteIds(userId: string): Promise<number[]> {
+    const rows = await this.dataSource.manager.find(TutorialFavorite, {
+      where: { userId },
+      select: ['techniqueId'],
+      order: { createdAt: 'ASC' },
+    });
+    return rows.map(r => r.techniqueId);
+  }
+
+  async setFavorite(userId: string, techniqueId: number, favorite: boolean): Promise<void> {
+    const em = this.dataSource.manager;
+    if (!favorite) {
+      await em.delete(TutorialFavorite, { userId, techniqueId });
+      return;
+    }
+    if (!(await em.exists(TutorialTechnique, { where: { id: techniqueId } }))) {
+      throw new NotFoundException('Technique introuvable');
+    }
+    // Idempotent : un double appui ne crée pas de doublon ni d'erreur.
+    await em
+      .createQueryBuilder()
+      .insert()
+      .into(TutorialFavorite)
+      .values({ userId, techniqueId })
+      .orIgnore()
+      .execute();
   }
 
   // ---------- Catégories ----------

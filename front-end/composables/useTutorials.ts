@@ -60,6 +60,7 @@ export function useTutorials() {
   const config = useRuntimeConfig();
   const categories = useState<TutorialCategory[]>("tutorial-categories", () => []);
   const canEdit = useState<boolean>("tutorial-can-edit", () => false);
+  const favoriteIds = useState<number[]>("tutorial-favorites", () => []);
   const loading = ref(false);
   const error = ref("");
 
@@ -77,6 +78,7 @@ export function useTutorials() {
       const body = await res.json();
       categories.value = body.categories;
       canEdit.value = !!body.canEdit;
+      favoriteIds.value = body.favoriteIds ?? [];
     } catch (e) {
       console.error(e);
       error.value = "Le tutoriel n'a pas pu être chargé. Réessaie dans quelques instants.";
@@ -101,5 +103,19 @@ export function useTutorials() {
     return data;
   }
 
-  return { categories, canEdit, loading, error, load, send };
+  /** Ajoute / retire un favori tout de suite à l'écran, puis l'enregistre (annulé si échec). */
+  async function toggleFavorite(id: number): Promise<boolean> {
+    const was = favoriteIds.value.includes(id);
+    favoriteIds.value = was ? favoriteIds.value.filter(f => f !== id) : [...favoriteIds.value, id];
+    try {
+      await send(was ? "DELETE" : "PUT", `/techniques/${id}/favorite`);
+      return true;
+    } catch (e) {
+      console.error(e);
+      favoriteIds.value = was ? [...favoriteIds.value, id] : favoriteIds.value.filter(f => f !== id);
+      return false;
+    }
+  }
+
+  return { categories, canEdit, favoriteIds, loading, error, load, send, toggleFavorite };
 }

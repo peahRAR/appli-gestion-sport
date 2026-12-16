@@ -20,6 +20,14 @@
     <template v-else>
       <!-- Onglets : une catégorie à la fois -->
       <div class="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Catégories">
+        <button v-if="favorites.length" type="button" role="tab" :aria-selected="activeId === FAV"
+          class="flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition"
+          :class="activeId === FAV ? 'border-amber-500 bg-amber-400 text-neutral-900' : 'border-border bg-surface text-text-muted'"
+          @click="selectTab(FAV)">
+          <Icon :name="activeId === FAV ? 'ph:star-fill' : 'ph:star'" class="h-4 w-4" :class="activeId === FAV ? '' : 'text-amber-500'" />
+          Favoris
+          <span class="rounded-full bg-black/15 px-1.5 text-xs">{{ favorites.length }}</span>
+        </button>
         <button v-for="c in nonEmptyCategories" :key="c.id" type="button" role="tab" :aria-selected="activeId === c.id"
           class="flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition"
           :class="activeId === c.id ? categoryClasses(c.color) : 'border-border bg-surface text-text-muted'"
@@ -42,11 +50,19 @@
             <TutorialVideo :youtube-id="t.youtubeId" :start="t.startSeconds" :end="t.endSeconds" :title="t.name" />
             <div class="mt-2 flex items-start gap-2">
               <span v-if="t.label" class="shrink-0 rounded-md border px-1.5 text-xs font-bold leading-5"
-                :class="categoryClasses(active.color)">{{ t.label }}</span>
-              <div class="min-w-0">
+                :class="categoryClasses(categoryOf(t)?.color)">{{ t.label }}</span>
+              <div class="min-w-0 flex-1">
                 <p class="font-semibold leading-tight">{{ t.name }}</p>
-                <p v-if="t.theme" class="text-xs text-text-muted">{{ t.theme }}</p>
+                <p v-if="t.theme || activeId === FAV" class="text-xs text-text-muted">
+                  <template v-if="activeId === FAV">{{ categoryOf(t)?.name }}<template v-if="t.theme"> · </template></template>{{ t.theme }}
+                </p>
               </div>
+              <button type="button" class="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2"
+                :aria-pressed="isFavorite(t)" :aria-label="isFavorite(t) ? `Retirer ${t.name} des favoris` : `Ajouter ${t.name} aux favoris`"
+                @click="onToggleFavorite(t)">
+                <Icon :name="isFavorite(t) ? 'ph:star-fill' : 'ph:star'" class="h-6 w-6"
+                  :class="isFavorite(t) ? 'text-amber-500' : 'text-text-muted'" />
+              </button>
             </div>
           </li>
         </ul>
@@ -58,18 +74,40 @@
 <script setup>
 import { useTutorials, categoryClasses, categoryDot } from "~/composables/useTutorials";
 import { readSession } from "~/composables/useSession";
+import { useToast } from "~/composables/useToast";
 
-const { categories, canEdit, loading, error, load } = useTutorials();
+const { categories, canEdit, favoriteIds, loading, error, load, toggleFavorite } = useTutorials();
+const { show } = useToast();
+const FAV = "fav";
 const route = useRoute();
 const router = useRouter();
 
 const nonEmptyCategories = computed(() => categories.value.filter(c => c.techniques.length));
 const allTechniques = computed(() => nonEmptyCategories.value.flatMap(c => c.techniques));
+const categoryOf = t => categories.value.find(c => c.id === t.categoryId);
+
+// Favoris : dans l'ordre du programme (catégorie puis position).
+const favorites = computed(() => allTechniques.value.filter(t => favoriteIds.value.includes(t.id)));
+const isFavorite = t => favoriteIds.value.includes(t.id);
+async function onToggleFavorite(t) {
+  const adding = !isFavorite(t);
+  const ok = await toggleFavorite(t.id);
+  if (!ok) show("Impossible d'enregistrer le favori. Réessaie.", "error");
+  else show(adding ? "Ajouté aux favoris" : "Retiré des favoris", "success", 1800);
+}
 
 // Onglet actif : dans l'URL (?cat=) et mémorisé sur l'appareil.
 const STORAGE_KEY = "tutorial-active-category";
 const activeId = ref(null);
-const active = computed(() => nonEmptyCategories.value.find(c => c.id === activeId.value) ?? null);
+const active = computed(() =>
+  activeId.value === FAV
+    ? (favorites.value.length ? { id: FAV, name: "Favoris", color: null, techniques: favorites.value } : null)
+    : nonEmptyCategories.value.find(c => c.id === activeId.value) ?? null);
+
+// Dernier favori retiré depuis l'onglet Favoris : on revient au premier onglet.
+watch(() => favorites.value.length, n => {
+  if (!n && activeId.value === FAV) selectTab(nonEmptyCategories.value[0]?.id ?? null);
+});
 
 function selectTab(id) {
   activeId.value = id;
@@ -78,8 +116,9 @@ function selectTab(id) {
   router.replace({ query: { ...route.query, cat: id } });
 }
 function restoreTab() {
-  const ids = nonEmptyCategories.value.map(c => c.id);
-  const wanted = [Number(route.query.cat), Number(localStorage.getItem(STORAGE_KEY))].find(id => ids.includes(id));
+  const ids = [...(favorites.value.length ? [FAV] : []), ...nonEmptyCategories.value.map(c => c.id)];
+  const parse = v => (v === FAV ? FAV : Number(v));
+  const wanted = [parse(route.query.cat), parse(localStorage.getItem(STORAGE_KEY))].find(id => ids.includes(id));
   activeId.value = wanted ?? ids[0] ?? null;
 }
 

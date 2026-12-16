@@ -16,7 +16,7 @@ export const releases: Release[] = [
       "Nouveautés — Les inscriptions et désinscriptions ferment 90 minutes avant chaque cours",
       "Nouveautés — Système d'avertissements : se désinscrire moins de 6 h avant un cours ou être absent sans prévenir donne un avertissement. 3 avertissements en 3 semaines = 4 semaines de pénalité (tu passes après les autres). Ton nombre d'avertissements est toujours visible en haut de l'écran, et le détail dans ton profil",
       "Attention — Le règlement a été mis à jour (articles 3 et 4) : il faut le relire et l'approuver à nouveau. Il est consultable à tout moment dans « Plus » → « Règlement »",
-      "Nouveautés — Tutoriel intégré à l'app : les techniques classées par onglets (une catégorie par onglet), vidéos lues directement depuis YouTube (plus légères, intro et outro coupées même en boucle). Les personnes autorisées par le Super Admin peuvent ajouter des techniques et des catégories",
+      "Nouveautés — Tutoriel intégré à l'app : les techniques classées par onglets (une catégorie par onglet), vidéos lues directement depuis YouTube (plus légères, intro et outro coupées même en boucle). Mets tes techniques en favori avec l'étoile pour les retrouver dans l'onglet « Favoris », sur tous tes appareils. Les personnes autorisées par le Super Admin peuvent ajouter des techniques et des catégories",
       "Améliorations — Administration en onglets, actions groupées sur les comptes, journal des avertissements, et sécurité renforcée sur les données personnelles",
     ],
   },

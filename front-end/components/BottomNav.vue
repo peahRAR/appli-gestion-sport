@@ -91,10 +91,8 @@ const items = computed(() => [
 
 const moreLinks = computed(() => [
   ...(report.value?.canMarkAbsence ? [{ to: "/absences", label: "Signaler des absences", icon: "ph:user-minus" }] : []),
-  { to: "/reglement", label: "Règlement", icon: "ph:scroll" },
   { to: "/assurance", label: "Déclarations d'assurance", icon: "ph:first-aid-kit" },
   { to: "/tutoriel", label: "Tutoriel", icon: "ph:question" },
-  { to: "/versions", label: "Nouveautés de l'app", icon: "ph:sparkle" },
 ]);
 
 function isActive(item) {

@@ -1,6 +1,6 @@
 // alert.service.ts
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Alert } from './alert.entity';
@@ -30,10 +30,14 @@ export class AlertService {
   async update(id: number, updateAlertDto: UpdateAlertDto): Promise<Alert> {
     const alert = await this.alertRepository.findOne({ where: { id } });
     if (!alert) {
-      throw new Error('Alert not found');
+      throw new NotFoundException('Alerte introuvable');
     }
 
-    Object.assign(alert, updateAlertDto);
+    // Seuls ces champs sont modifiables (le corps n'est pas filtré ailleurs).
+    if (typeof updateAlertDto.titre === 'string') alert.titre = updateAlertDto.titre;
+    if (typeof updateAlertDto.contenu === 'string') alert.contenu = updateAlertDto.contenu;
+    // Comme à la création : la date « AAAA-MM-JJ » est passée telle quelle à la base.
+    if (updateAlertDto.dateFin !== undefined) alert.dateFin = (updateAlertDto.dateFin || null) as any;
     return this.alertRepository.save(alert);
   }
 

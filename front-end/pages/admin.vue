@@ -52,7 +52,7 @@
           <AddAlertForm @new-alert="submitAlert" />
         </AdminSection>
         <AdminSection title="Alertes en cours" icon="ph:bell-ringing" :count="alerts.length">
-          <AlertList :alerts="alerts" @delete-alert="deleteAlert" />
+          <AlertList :alerts="alerts" @delete-alert="deleteAlert" @edit-alert="editedAlert = $event" />
         </AdminSection>
       </div>
 
@@ -110,6 +110,10 @@
         @licenses-saved="onLicensesSaved" />
 
       <EditEventModal :isOpen="showModal" :event="editedEvent" @close="closeModal" @save-changes="saveChanges" />
+
+      <TheModal :isOpen="!!editedAlert" title="Modifier l'alerte" @close="editedAlert = null">
+        <AddAlertForm v-if="editedAlert" :alert="editedAlert" @save-alert="updateAlert" />
+      </TheModal>
     </div>
   </div>
 </template>
@@ -132,6 +136,7 @@ export default {
       showModalSelectedUser: false, // Show or close Selected User
       loading: true,
       courseBusy: false,
+      editedAlert: null,
       selectedUserLicenses: [],
       licensesLoading: false,
       licensesError: '',
@@ -829,6 +834,25 @@ export default {
         this.alerts = data;
       } catch (error) {
         console.error("Error fetching alerts:", error);
+      }
+    },
+    async updateAlert(alertId, data) {
+      try {
+        const res = await fetch(`${this.getUrl()}/alerts/${alertId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+          },
+          body: JSON.stringify(data),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        this.notify("Alerte modifiée.");
+        this.editedAlert = null;
+        this.fetchAlerts();
+      } catch (error) {
+        console.error("Erreur lors de la modification de l'alerte :", error);
+        this.notify("Erreur lors de la modification de l'alerte.", "error");
       }
     },
     async deleteAlert(alertId) {

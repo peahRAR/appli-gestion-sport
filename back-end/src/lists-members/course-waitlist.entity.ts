@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, ManyToOne, Column, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, ManyToOne, Column, Index, JoinColumn } from 'typeorm';
 import { Event } from '../events/events.entity';
 import { User } from '../users/entities/users.entity';
 
@@ -7,15 +7,18 @@ import { User } from '../users/entities/users.entity';
 // ligne, donc une nouvelle dernière position. Un pénalisé qui perd sa place
 // garde sa date d'inscription comme `queued_at`.
 @Entity('course_waitlist')
-@Index(['eventId', 'userId'], { unique: true })
+// Noms identiques à la migration CourseWaitlist : la synchro n'a rien à renommer.
+@Index('IDX_course_waitlist_event_user', ['eventId', 'userId'], { unique: true })
 export class CourseWaitlist {
   @PrimaryGeneratedColumn()
   id: number;
 
   @ManyToOne(() => Event, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'eventId', foreignKeyConstraintName: 'FK_course_waitlist_event' })
   event: Event;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'userId', foreignKeyConstraintName: 'FK_course_waitlist_user' })
   user: User;
 
   @Column()

@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, Index, JoinColumn } from 'typeorm';
 import { User } from '../users/entities/users.entity';
 import { Event } from '../events/events.entity';
 import { DisciplineEventType } from './discipline.rules';
@@ -23,12 +23,14 @@ export class DisciplineEvent {
   type: DisciplineEventType;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'userId', foreignKeyConstraintName: 'FK_discipline_event_user' })
   user: User;
 
   @Column('uuid')
   userId: string;
 
   @ManyToOne(() => Event, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'eventId', foreignKeyConstraintName: 'FK_discipline_event_event' })
   event: Event | null;
 
   @Column({ type: 'int', nullable: true })

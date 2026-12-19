@@ -19,7 +19,7 @@ export const releases: Release[] = [
       "Nouveautés — Tutoriel intégré à l'app : les techniques classées par onglets (une catégorie par onglet), vidéos lues directement depuis YouTube (plus légères, intro et outro coupées même en boucle). Mets tes techniques en favori avec l'étoile pour les retrouver dans l'onglet « Favoris », sur tous tes appareils. Les personnes autorisées par le Super Admin peuvent ajouter des techniques et des catégories",
       "Nouveautés — Administration : publication programmée des cours. Un cours peut être visible, masqué, ou programmé pour apparaître tout seul à la date et l'heure choisies (les membres sont prévenus à ce moment-là). Un bouton permet aussi de dupliquer un cours sur la semaine suivante",
       "Améliorations — Administration repensée pour le téléphone : onglets avec icônes, fiches membres en cartes avec photo et statut (cotisation, licence, sanctions), recherche et filtres rapides, formulaires repliables, messages de confirmation discrets, confirmation avant chaque suppression, et numéros de téléphone cliquables dans la fiche d'un membre",
-      "Améliorations — Actions groupées sur les comptes, journal des avertissements, et sécurité renforcée sur les données personnelles",
+      "Améliorations — Actions groupées sur les comptes, journal des avertissements, et sécurité renforcée sur les données personnelles. Le Super Admin peut déléguer à un admin le droit de supprimer des comptes de membres (jamais ceux des admins)",
     ],
   },
   {

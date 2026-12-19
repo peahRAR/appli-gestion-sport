@@ -239,6 +239,7 @@ export class UsersService {
         'status',
         'can_mark_absence',
         'can_edit_tutorials',
+        'can_delete_accounts',
         'penalty_until',
         'blocked_until',
       ],
@@ -562,6 +563,25 @@ async update(id: string, updateUserDto: UpdateUserDto): Promise<User | undefined
 }
 
 
+
+  /** Rôle et droit de suppression délégué, lus en base (le jeton ne les porte pas tous). */
+  async deletionProfile(id: string): Promise<{ id: string; role: number; canDeleteAccounts: boolean } | null> {
+    const row = await this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'role', 'can_delete_accounts'],
+    });
+    return row ? { id: row.id, role: row.role, canDeleteAccounts: !!row.can_delete_accounts } : null;
+  }
+
+  /** Délégation du droit de supprimer des comptes — réservée aux admins. */
+  async setDeletePermission(id: string, enabled: boolean): Promise<void> {
+    const row = await this.userRepository.findOne({ where: { id }, select: ['id', 'role'] });
+    if (!row) throw new NotFoundException('Utilisateur introuvable');
+    if (enabled && row.role !== 1) {
+      throw new BadRequestException("Ce droit ne peut être donné qu'à un admin.");
+    }
+    await this.userRepository.update({ id }, { can_delete_accounts: enabled });
+  }
 
   async remove(id: string): Promise<void> {
     const user = await this.findOne(id);

@@ -24,7 +24,7 @@ import { Storage } from '@google-cloud/storage';
 import { multerOptions } from '../multer/multer.config';
 import { Public } from 'src/common/decorators/public.decorator';
 import { UserIdOradminRoleGuard } from '../common/guard/users.guard';
-import { SelfOrSuperAdminGuard } from '../common/guard/self-or-superadmin.guard';
+import { canDeleteAccount, hasAccountDeletionRight } from './account-deletion';
 import { AdminRoleGuard } from '../common/guard/admin.guard';
 import { SuperadminRoleGuard } from '../common/guard/super-admin.guard';
 import { AuditLogService } from '../audit/services/audit-log.service';
@@ -238,23 +238,62 @@ export class UsersController {
     return this.usersService.update(id, data);
   }
 
-  // Supprimer un User — seul le titulaire du compte ou le Super Admin peuvent supprimer
-  @UseGuards(SelfOrSuperAdminGuard)
+  // Supprimer un compte : le titulaire, le Super Admin, ou un admin à qui le
+  // Super Admin a délégué le droit (comptes de membres uniquement) — voir
+  // account-deletion.ts.
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    const user = await this.usersService.findOne(id);
-    if (!user) {
+  async remove(@Param('id') id: string, @Request() req) {
+    const actor = await this.deletionActor(req);
+    if (actor.id !== id && !hasAccountDeletionRight(actor)) {
+      throw new ForbiddenException("Tu n'as pas le droit de supprimer ce compte.");
+    }
+    const target = await this.usersService.deletionProfile(id);
+    if (!target) {
       throw new NotFoundException('Utilisateur non trouvé');
     }
-    return this.deleteUserAndData(id, !!user.avatar);
+    if (!canDeleteAccount(actor, target)) {
+      throw new ForbiddenException("Tu ne peux supprimer que des comptes de membres (pas d'admin).");
+    }
+    const user = await this.usersService.findOne(id);
+    await this.deleteUserAndData(id, !!user?.avatar);
+    if (actor.id !== id) {
+      await this.auditLogService.record(actor.id, 'delete_user', 1);
+    }
   }
 
-  // Suppression groupée — Super Admin uniquement. Chaque compte est supprimé
+  /** Délégation du droit de supprimer des comptes — Super Admin uniquement, à un admin. */
+  @UseGuards(SuperadminRoleGuard)
+  @Patch(':id/delete-permission')
+  async setDeletePermission(@Param('id') id: string, @Body() body: { enabled?: unknown }) {
+    if (!UUID_RE.test(id)) throw new BadRequestException('Identifiant invalide.');
+    if (typeof body?.enabled !== 'boolean') {
+      throw new BadRequestException('« enabled » doit être true ou false.');
+    }
+    await this.usersService.setDeletePermission(id, body.enabled);
+    return { can_delete_accounts: body.enabled };
+  }
+
+  private async deletionActor(req): Promise<{ id: string; role?: number; canDeleteAccounts: boolean }> {
+    const fromDb = req.user?.id ? await this.usersService.deletionProfile(req.user.id) : null;
+    // Le rôle en base fait foi (un admin rétrogradé garde son ancien jeton un moment).
+    return {
+      id: req.user?.id,
+      role: fromDb?.role ?? req.user?.role,
+      canDeleteAccounts: !!fromDb?.canDeleteAccounts,
+    };
+  }
+
+  // Suppression groupée — Super Admin, ou admin avec le droit délégué (comptes
+  // de membres uniquement : les autres échouent). Chaque compte est supprimé
   // indépendamment : un échec sur l'un n'empêche pas la suppression des autres,
   // et la réponse détaille ce qui a été fait.
-  @UseGuards(SuperadminRoleGuard)
+  @UseGuards(AdminRoleGuard)
   @Post('bulk-delete')
   async bulkRemove(@Body() body: { ids?: unknown }, @Request() req) {
+    const actor = await this.deletionActor(req);
+    if (!hasAccountDeletionRight(actor)) {
+      throw new ForbiddenException("Tu n'as pas le droit de supprimer des comptes.");
+    }
     const ids = Array.isArray(body?.ids) ? body.ids : null;
     if (!ids || ids.length === 0 || ids.length > BULK_DELETE_MAX
       || !ids.every(id => typeof id === 'string' && UUID_RE.test(id))) {
@@ -271,12 +310,13 @@ export class UsersController {
     const failed: string[] = [];
     for (const id of uniqueIds) {
       try {
-        const user = await this.usersService.findOne(id);
-        if (!user) {
+        const target = await this.usersService.deletionProfile(id);
+        if (!target || !canDeleteAccount(actor, target)) {
           failed.push(id);
           continue;
         }
-        await this.deleteUserAndData(id, !!user.avatar);
+        const user = await this.usersService.findOne(id);
+        await this.deleteUserAndData(id, !!user?.avatar);
         deleted.push(id);
       } catch (error) {
         this.logger.warn(`Suppression groupée : échec pour ${id}: ${error?.message || error}`);

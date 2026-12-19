@@ -120,6 +120,11 @@ export class User {
   @Column({ type: 'boolean', default: false })
   can_edit_tutorials: boolean;
 
+  // Droit délégué par le Super Admin à un admin de supprimer des comptes de
+  // membres (voir account-deletion.ts).
+  @Column({ type: 'boolean', default: false })
+  can_delete_accounts: boolean;
+
   @OneToMany(() => ListsMember, listsMember => listsMember.user, { cascade: ['remove'] })
   listsMembers: ListsMember[];
 

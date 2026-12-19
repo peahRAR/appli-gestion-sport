@@ -27,7 +27,7 @@
           :count="filterUsers(false).length" subtitle="Nouvelles inscriptions en attente de validation.">
           <BulkSelectableUserList ref="pendingList" title="Comptes à activer"
             empty-text="Aucun compte en attente d'activation." reactivate-label="Activer"
-            :users="filterUsers(false)" :can-delete="getUserRole() === 2" :busy="bulkBusy"
+            :users="filterUsers(false)" :can-delete="canDeleteAccounts" :busy="bulkBusy"
             @selection-start="clearOtherSelection('pendingList')"
             @reactivate="reactivateUser" @delete="deleteUser"
             @bulk-reactivate="bulkActivate" @bulk-delete="bulkDelete" />
@@ -73,7 +73,7 @@
           subtitle="Comptes sans connexion depuis plusieurs mois.">
           <BulkSelectableUserList ref="inactivityList" title="Inactifs"
             empty-text="Aucun compte désactivé pour inactivité." reactivate-label="Réactiver"
-            :users="inactivityDeactivatedUsers" :can-delete="getUserRole() === 2" :busy="bulkBusy"
+            :users="inactivityDeactivatedUsers" :can-delete="canDeleteAccounts" :busy="bulkBusy"
             @selection-start="clearOtherSelection('inactivityList')"
             @reactivate="reactivateInactivityAccount" @delete="deleteUser"
             @bulk-reactivate="bulkReactivateInactivity" @bulk-delete="bulkDelete">
@@ -106,6 +106,7 @@
 
       <EditUserModal :isOpen="showModalSelectedUser" :user="selectedUser" :baseUrl="getUrl()"
         :licenses="selectedUserLicenses" :licensesLoading="licensesLoading" :licensesError="licensesError"
+        :can-delete-accounts="canDeleteAccounts"
         @close="closeModalUser" @update-user="updateUser" @delete-user="deleteUser" @change-role="changeUserRole" @user-patched="onUserPatched"
         @licenses-saved="onLicensesSaved" />
 
@@ -166,6 +167,15 @@ export default {
     window.removeEventListener("app:refresh", this.refreshAll);
   },
   computed: {
+    // Super Admin, ou admin à qui il a délégué le droit (lu dans la liste des
+    // comptes, qui contient le sien). Le serveur revérifie à chaque suppression.
+    canDeleteAccounts() {
+      const role = this.getUserRole();
+      if (role === 2) return true;
+      if (role !== 1) return false;
+      const me = this.users.find(u => u.id === this.myUserId());
+      return !!me?.can_delete_accounts;
+    },
     adminTabs() {
       return [
         { id: "members", label: "Membres", icon: "ph:users-three", count: this.filterUsers(false).length },
@@ -513,7 +523,7 @@ export default {
           this.loadAllUsers();
           this.loadInactivityDeactivatedUsers();
         } else {
-          this.notify("Erreur lors de la suppression de l'utilisateur");
+          this.notify(await this.serverMessage(response, "Erreur lors de la suppression de l'utilisateur"), "error");
         }
       } catch (error) {
         // En cas d'erreur, afficher un message d'erreur ou gérer l'erreur en conséquence
@@ -659,6 +669,13 @@ export default {
         await this.loadAllUsers();
       } catch (error) {
         this.notify("Erreur lors de la réactivation du compte");
+      }
+    },
+    myUserId() {
+      try {
+        return JSON.parse(atob(localStorage.getItem("accessToken").split(".")[1])).sub;
+      } catch {
+        return null;
       }
     },
     // Extract the user role from the token in localStorage

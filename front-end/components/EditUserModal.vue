@@ -148,6 +148,18 @@
                     <input type="checkbox" class="h-6 w-6 shrink-0 accent-blue-600" :checked="!!user?.can_edit_tutorials"
                         :disabled="permissionSaving" @change="toggleTutorialPermission($event.target.checked)" />
                 </label>
+                <!-- Suppression de comptes : délégable à un admin uniquement -->
+                <label v-if="user?.role === 1"
+                    class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <span>
+                        <span class="block font-semibold">Peut supprimer des comptes</span>
+                        <span class="block text-xs text-text-muted">
+                            Supprimer définitivement des comptes de membres, un par un ou en groupe. Jamais ceux des admins.
+                        </span>
+                    </span>
+                    <input type="checkbox" class="h-6 w-6 shrink-0 accent-blue-600" :checked="!!user?.can_delete_accounts"
+                        :disabled="permissionSaving" @change="toggleDeletePermission($event.target.checked)" />
+                </label>
                 <p v-if="permissionError" class="text-sm text-red-600">{{ permissionError }}</p>
                 <button v-if="user?.role != 2" type="button" class="ui-btn ui-btn-secondary"
                     @click="toggleUserRole(user.id)">
@@ -156,7 +168,7 @@
                 </button>
             </section>
 
-            <button v-if="getUserRole() === 2" type="button" class="ui-btn text-red-600 hover:bg-red-600/10 dark:text-red-400"
+            <button v-if="canDeleteThisAccount" type="button" class="ui-btn text-red-600 hover:bg-red-600/10 dark:text-red-400"
                 @click="confirmDelete">
                 <Icon name="ph:trash" aria-hidden="true" /> Supprimer ce compte
             </button>
@@ -191,6 +203,8 @@ export default {
         licenses: { type: Array, default: () => [] },
         licensesLoading: { type: Boolean, default: false },
         licensesError: { type: String, default: "" },
+        // Super Admin, ou admin à qui il a délégué le droit (comptes de membres uniquement).
+        canDeleteAccounts: { type: Boolean, default: false },
     },
     emits: ["close", "update-user", "delete-user", "change-role", "licenses-saved", "user-patched"],
     data() {
@@ -242,6 +256,10 @@ export default {
         },
     },
     computed: {
+        canDeleteThisAccount() {
+            if (!this.canDeleteAccounts || !this.user?.id) return false;
+            return this.getUserRole() === 2 || (this.user.role ?? 0) === 0;
+        },
         todayISO() {
             return this.toInputDate(new Date());
         },
@@ -345,6 +363,24 @@ export default {
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 this.$emit("user-patched", { id: this.user.id, can_edit_tutorials: enabled });
+            } catch (error) {
+                console.error(error);
+                this.permissionError = "Impossible de modifier ce droit. Réessaie.";
+            } finally {
+                this.permissionSaving = false;
+            }
+        },
+        async toggleDeletePermission(enabled) {
+            this.permissionSaving = true;
+            this.permissionError = "";
+            try {
+                const res = await fetch(`${this.baseUrl}/users/${this.user.id}/delete-permission`, {
+                    method: "PATCH",
+                    headers: { ...this.authHeaders(), "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                this.$emit("user-patched", { id: this.user.id, can_delete_accounts: enabled });
             } catch (error) {
                 console.error(error);
                 this.permissionError = "Impossible de modifier ce droit. Réessaie.";

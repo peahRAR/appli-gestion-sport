@@ -62,6 +62,9 @@ export class AdminService {
 
     // Mettre à jour le champ role
     user.role = newRole;
+    // Le droit délégué de supprimer des comptes ne vaut que pour un admin :
+    // il ne revient pas tout seul si la personne redevient admin plus tard.
+    if (newRole !== 1) user.can_delete_accounts = false;
 
     // Enregistrer les modifications dans la base de données
     await this.userRepository.save(user);

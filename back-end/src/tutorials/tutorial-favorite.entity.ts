@@ -13,11 +13,11 @@ export class TutorialFavorite {
   techniqueId: number;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'userId' })
+  @JoinColumn({ name: 'userId', foreignKeyConstraintName: 'FK_tutorial_favorite_user' })
   user: User;
 
   @ManyToOne(() => TutorialTechnique, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'techniqueId' })
+  @JoinColumn({ name: 'techniqueId', foreignKeyConstraintName: 'FK_tutorial_favorite_technique' })
   technique: TutorialTechnique;
 
   @CreateDateColumn({ type: 'timestamptz' })

@@ -23,7 +23,7 @@ export class TutorialTechnique {
 
   // RESTRICT : on ne supprime pas une catégorie qui contient encore des techniques.
   @ManyToOne(() => TutorialCategory, c => c.techniques, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'categoryId' })
+  @JoinColumn({ name: 'categoryId', foreignKeyConstraintName: 'FK_tutorial_technique_category' })
   category: TutorialCategory;
 
   @Column({ type: 'varchar', length: 200 })

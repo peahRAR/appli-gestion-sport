@@ -166,11 +166,11 @@ export default {
     // Submit the form to update the database via API
     async resetPassword() {
       if (this.password !== this.confirmPassword) {
-        alert("Les mots de passe ne correspondent pas.");
+        useDialog().alert("Les deux mots de passe ne correspondent pas.", { tone: "error" });
         return;
       }
       if (!this.validerPassword) {
-        alert(this.passwordRuleMessage);
+        useDialog().alert(this.passwordRuleMessage, { title: "Mot de passe trop faible", tone: "error" });
         return;
       }
 

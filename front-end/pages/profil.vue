@@ -249,12 +249,15 @@ export default {
           this.errorMessage = "Mot de passe changé avec succès.";
           this.closeModal();
         } else {
-          const errorMessage = await response.text();
-          alert(`Erreur lors du changement de mot de passe : ${errorMessage}`);
+          // Le serveur répond en JSON ({ message }) : on n'affiche que le message.
+          const body = await response.json().catch(() => null);
+          const detail = Array.isArray(body?.message) ? body.message.join(" ") : body?.message;
+          useDialog().alert(detail || "Le mot de passe n'a pas pu être changé.",
+            { title: "Mot de passe non modifié", tone: "error" });
         }
       } catch (error) {
         console.error("Erreur lors du changement de mot de passe", error);
-        alert("Erreur lors du changement de mot de passe. Veuillez réessayer.");
+        useDialog().alert("Erreur lors du changement de mot de passe. Réessaie.", { tone: "error" });
       }
     },
     openErrorModal() {

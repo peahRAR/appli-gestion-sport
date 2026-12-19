@@ -7,7 +7,7 @@
     <footer>
       <my-footer class="mt-2"/>
     </footer>
-    <ClientOnly><BottomNav /><ToastHost /></ClientOnly>
+    <ClientOnly><BottomNav /><ToastHost /><DialogHost /></ClientOnly>
     <AppUpdateBanner />
     <InstallPromptBanner />
   </div>

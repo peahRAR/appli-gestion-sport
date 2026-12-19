@@ -153,14 +153,15 @@ export default {
         },
     },
     methods: {
-        onAction() {
+        async onAction() {
             if (this.isParticipating) {
                 this.$emit("participate", this.event, false);
                 return;
             }
             if (this.isWaitlisted) {
-                const confirmed = window.confirm(
-                    "Si tu quittes la liste d'attente, tu perds ta place. Si tu te réinscris ensuite, tu passeras en dernière position. Continuer ?"
+                const confirmed = await useDialog().confirm(
+                    "Si tu quittes la liste d'attente, tu perds ta place. Si tu te réinscris ensuite, tu passeras en dernière position.",
+                    { title: "Quitter la liste d'attente ?", confirmLabel: "Quitter la liste", cancelLabel: "Rester", danger: true }
                 );
                 if (confirmed) this.$emit("participate", this.event, false);
                 return;

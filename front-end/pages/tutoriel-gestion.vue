@@ -220,7 +220,7 @@ async function saveCategory() {
   if (ok) catForm.value = null;
 }
 async function deleteCategory() {
-  if (!confirm(`Supprimer la catégorie « ${catForm.value.name} » ?`)) return;
+  if (!(await useDialog().confirm(`Supprimer la catégorie « ${catForm.value.name} » ?`, { danger: true, confirmLabel: "Supprimer" }))) return;
   const ok = await run(async () => {
     await send("DELETE", `/categories/${catForm.value.id}`);
     await load();
@@ -314,7 +314,7 @@ async function saveTechnique() {
   if (ok) techForm.value = null;
 }
 async function deleteTechnique() {
-  if (!confirm(`Supprimer « ${techForm.value.name} » ?`)) return;
+  if (!(await useDialog().confirm(`Supprimer « ${techForm.value.name} » ?`, { danger: true, confirmLabel: "Supprimer" }))) return;
   const ok = await run(async () => {
     await send("DELETE", `/techniques/${techForm.value.id}`);
     await load();

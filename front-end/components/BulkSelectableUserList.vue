@@ -166,6 +166,7 @@
 
 <script>
 import TheModal from "@/components/TheModal.vue";
+import { useDialog } from "~/composables/useDialog";
 
 // Liste de comptes avec sélection multiple. Réutilisée pour les comptes en
 // attente d'activation et pour les comptes désactivés pour inactivité.
@@ -239,9 +240,11 @@ export default {
     emitBulk(event) {
       this.$emit(event, this.selectedUsers());
     },
-    confirmSingleDelete(user) {
+    async confirmSingleDelete(user) {
       const label = [user.firstname, user.name].filter(Boolean).join(" ") || user.email;
-      if (window.confirm(`Supprimer définitivement le compte de ${label} ? Cette action est irréversible.`)) {
+      const ok = await useDialog().confirm(`Supprimer définitivement le compte de ${label} ? Cette action est irréversible.`,
+        { title: "Supprimer le compte", danger: true, confirmLabel: "Supprimer" });
+      if (ok) {
         this.$emit("delete", user);
       }
     },

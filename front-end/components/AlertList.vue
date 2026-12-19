@@ -24,13 +24,15 @@
 
 <script>
 import { formatDate } from "~/composables/useDateFormat";
+import { useDialog } from "~/composables/useDialog";
 
 export default {
   props: { alerts: { type: Array, required: true } },
   emits: ["delete-alert", "edit-alert"],
   methods: {
-    confirmDelete(alert) {
-      if (window.confirm(`Supprimer l'alerte « ${alert.titre} » ?`)) this.$emit("delete-alert", alert.id);
+    async confirmDelete(alert) {
+      const ok = await useDialog().confirm(`Supprimer l'alerte « ${alert.titre} » ?`, { danger: true, confirmLabel: "Supprimer" });
+      if (ok) this.$emit("delete-alert", alert.id);
     },
     // Lecture à l'heure locale (voir AddAlertForm.vue) : même jour affiché et modifié.
     formatAlertDate(date) {

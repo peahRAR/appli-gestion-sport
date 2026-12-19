@@ -31,6 +31,7 @@
 
 <script>
 import { useToast } from '~/composables/useToast';
+import { useDialog } from '~/composables/useDialog';
 
 export default {
     name: 'HolderManager',
@@ -102,7 +103,7 @@ export default {
                 }));
             } catch (error) {
                 console.error(error);
-                alert(`Impossible de récupérer la liste des ${this.labelPlural.toLowerCase()}.`);
+                useDialog().alert(`Impossible de récupérer la liste des ${this.labelPlural.toLowerCase()}.`, { tone: 'error' });
             }
         },
         addHolder() {
@@ -115,7 +116,7 @@ export default {
             const token = localStorage.getItem("accessToken");
 
             if (!holder.userId) {
-                alert('Veuillez sélectionner un utilisateur.');
+                useDialog().alert('Choisis d\'abord un membre.');
                 return;
             }
 
@@ -149,7 +150,7 @@ export default {
                 if (!response.ok) {
                     const errorData = await response.json();
                     console.error('Erreur lors de la sauvegarde:', errorData);
-                    alert(`Erreur lors de la sauvegarde: ${response.status} ${response.statusText}`);
+                    useDialog().alert(`L'enregistrement a échoué (erreur ${response.status}). Réessaie.`, { tone: 'error' });
                     return;
                 }
 
@@ -160,14 +161,14 @@ export default {
                 useToast().show(`${this.labelSingular} enregistré${this.feminine ? 'e' : ''}.`);
             } catch (error) {
                 console.error('Erreur lors de la sauvegarde:', error);
-                alert('Une erreur est survenue lors de la sauvegarde.');
+                useDialog().alert('Une erreur est survenue lors de l\'enregistrement.', { tone: 'error' });
             }
         },
-        confirmRemove(index) {
+        async confirmRemove(index) {
             const holder = this.holders[index];
             const user = this.users.find(u => u.id === holder.userId);
             const who = user ? ` (${user.firstname} ${user.name})` : '';
-            if (!holder.id || window.confirm(`Retirer ${this.feminine ? 'la' : 'le'} ${this.labelSingular.toLowerCase()} n°${index + 1}${who} ?`)) {
+            if (!holder.id || await useDialog().confirm(`Retirer ${this.feminine ? 'la' : 'le'} ${this.labelSingular.toLowerCase()} n°${index + 1}${who} ?`, { danger: true, confirmLabel: 'Retirer' })) {
                 this.removeHolder(index);
             }
         },
@@ -188,14 +189,14 @@ export default {
                     if (!response.ok) {
                         const errorData = await response.json();
                         console.error('Erreur lors de la suppression:', errorData);
-                        alert(`Erreur lors de la suppression: ${response.status} ${response.statusText}`);
+                        useDialog().alert(`La suppression a échoué (erreur ${response.status}). Réessaie.`, { tone: 'error' });
                         return;
                     }
 
                     this.holders.splice(index, 1);
                 } catch (error) {
                     console.error('Erreur lors de la suppression:', error);
-                    alert('Une erreur est survenue lors de la suppression.');
+                    useDialog().alert('Une erreur est survenue lors de la suppression.', { tone: 'error' });
                 }
             } else {
                 this.holders.splice(index, 1);

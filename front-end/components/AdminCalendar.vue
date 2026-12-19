@@ -307,7 +307,7 @@ async function createEvent() {
 
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-        alert(JSON.stringify(data, null, 2))
+        showApiError(data, "L'événement n'a pas pu être créé.")
         return
     }
 
@@ -332,6 +332,12 @@ async function createEvent() {
     await fetchEvents()
 }
 
+// Message d'erreur du serveur dans une fenêtre de l'app (plus de JSON brut).
+function showApiError(data, fallback) {
+    const msg = Array.isArray(data?.message) ? data.message.join("\n") : data?.message
+    useDialog().alert(msg || fallback, { tone: "error" })
+}
+
 async function deleteEvent(id) {
     if (!id) return
 
@@ -342,7 +348,7 @@ async function deleteEvent(id) {
 
     if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        alert(JSON.stringify(data, null, 2))
+        showApiError(data, "L'événement n'a pas pu être supprimé.")
         return
     }
 

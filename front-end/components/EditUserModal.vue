@@ -187,6 +187,7 @@
 
 <script>
 import TheModal from "@/components/TheModal.vue";
+import { useDialog } from "~/composables/useDialog";
 import { formatDate, formatBirthday } from "~/composables/useDateFormat";
 import { GRADE_VALUES, FORMATION_VALUES, gradeLabel, formationLabel } from "~/utils/fmmaf";
 
@@ -416,9 +417,11 @@ export default {
                 return null;
             }
         },
-        confirmDelete() {
+        async confirmDelete() {
             const label = [this.user?.firstname, this.user?.name].filter(Boolean).join(" ") || this.user?.email;
-            if (window.confirm(`Supprimer définitivement le compte de ${label} ? Cette action est irréversible.`)) {
+            const ok = await useDialog().confirm(`Supprimer définitivement le compte de ${label} ? Cette action est irréversible.`,
+                { title: "Supprimer le compte", danger: true, confirmLabel: "Supprimer" });
+            if (ok) {
                 this.$emit("delete-user", this.user);
             }
         },

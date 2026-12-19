@@ -43,6 +43,14 @@ function toggleFilter(kind, value) {
     else arr.push(value)
 }
 
+// Nombre de critères désactivés (0 = tout est affiché).
+const activeFilterCount = computed(() =>
+    (TYPE_OPTIONS.length - filters.value.types.length) + (FOR_WHO_OPTIONS.length - filters.value.forWho.length))
+
+// Création et filtres repliés : le calendrier est la première chose visible.
+const showCreate = ref(false)
+const showFilters = ref(false)
+
 function resetFilters() {
     filters.value.types = [...TYPE_OPTIONS]
     filters.value.forWho = [...FOR_WHO_OPTIONS]
@@ -329,6 +337,8 @@ async function createEvent() {
     activeIndex.value = -1
     locationError.value = ""
 
+    showCreate.value = false
+    useToast().show("Événement ajouté au calendrier.")
     await fetchEvents()
 }
 
@@ -358,8 +368,10 @@ async function deleteEvent(id) {
 // -----------------------------
 // Vue Liste / Calendrier (préférence mémorisée)
 // -----------------------------
-const VIEW_MODE_STORAGE_KEY = "calendarViewMode"
-const viewMode = ref("list") // "list" | "calendar" — liste par défaut
+// Nouvelle clé : tout le monde repart sur le calendrier (l'ancienne valeur par
+// défaut était la liste), puis le choix de chacun est mémorisé.
+const VIEW_MODE_STORAGE_KEY = "calendarViewMode.v2"
+const viewMode = ref("calendar") // "calendar" | "list" — calendrier par défaut
 
 function setViewMode(mode) {
     viewMode.value = mode
@@ -384,208 +396,161 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="min-h-screen p-4 md:p-6 space-y-6 overflow-x-hidden">
-        <div class="flex items-end justify-between gap-4">
-            <div>
-                <h2 class="text-2xl font-bold">Calendrier</h2>
-            </div>
-            <StandaloneRefreshButton @refresh="fetchEvents" />
-        </div>
-
-        <div v-if="errorMsg" class="border rounded-sm p-3">
-            {{ errorMsg }}
-        </div>
-
-        <!-- CREATE (admin only) -->
-        <section v-if="canManage" class="border rounded-xl p-4 md:p-6 space-y-4 overflow-x-hidden">
-            <h3 class="text-lg font-bold">Créer un événement</h3>
-
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="space-y-1 min-w-0">
-                    <label class="text-sm opacity-70">
-                        Titre <span class="text-red-500">*</span>
-                    </label>
-                    <input v-model="form.title" class="border rounded-sm px-3 py-2 w-full min-w-0" />
-                </div>
-
-                <div class="space-y-1 min-w-0">
-                    <label class="text-sm opacity-70">
-                        Type <span class="text-red-500">*</span>
-                    </label>
-                    <select v-model="form.type" class="border rounded-sm px-3 py-2 w-full min-w-0">
-                        <option v-for="opt in TYPE_OPTIONS" :key="opt" :value="opt">
-                            {{ opt }}
-                        </option>
-                    </select>
-                </div>
-
-                <div class="space-y-1 min-w-0">
-                    <label class="text-sm opacity-70">
-                        Pour qui <span class="text-red-500">*</span>
-                    </label>
-                    <select v-model="form.forWho" class="border rounded-sm px-3 py-2 w-full min-w-0">
-                        <option v-for="opt in FOR_WHO_OPTIONS" :key="opt" :value="opt">
-                            {{ opt }}
-                        </option>
-                    </select>
-                </div>
-
-                <div class="space-y-1 relative min-w-0">
-                    <label class="text-sm opacity-70">
-                        Lieu <span class="text-red-500">*</span>
-                    </label>
-
-                    <input v-model="locationQuery" class="border rounded-sm px-3 py-2 w-full min-w-0" autocomplete="off"
-                        @focus="onLocationFocus" @blur="onLocationBlur" @keydown="onLocationKeydown" />
-
-                    <div class="absolute right-3 top-[38px] text-xs opacity-60">
-                        <span v-if="locationLoading">…</span>
-                    </div>
-
-                    <div v-if="locationError" class="text-xs opacity-70 mt-1">
-                        {{ locationError }}
-                    </div>
-
-                    <div v-if="locationOpen && locationSuggestions.length"
-                        class="absolute z-50 mt-2 w-full border rounded-lg bg-surface overflow-hidden">
-                        <button v-for="(s, i) in locationSuggestions" :key="s.label + i" type="button"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-surface-2"
-                            :class="i === activeIndex ? 'bg-surface-2' : ''" @mousedown.prevent="selectLocation(s)">
-                            <div class="truncate">{{ s.label }}</div>
-                            <div class="text-xs opacity-60" v-if="s.lat && s.lon">
-                                {{ s.lat }}, {{ s.lon }}
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Début (date required, heure optionnelle) -->
-                <div class="space-y-1 min-w-0">
-                    <label class="text-sm opacity-70">
-                        Début <span class="text-red-500">*</span>
-                    </label>
-
-                    <!-- ⚠️ md seulement, pas sm -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div class="space-y-1 min-w-0">
-                            <label class="text-xs opacity-60">Date</label>
-                            <input v-model="form.startDate" type="date"
-                                class="border rounded-sm px-3 py-2 w-full min-w-0 max-w-full" />
-                        </div>
-
-                        <div class="space-y-1 min-w-0">
-                            <label class="text-xs opacity-60">Heure (optionnel)</label>
-                            <input v-model="form.startTime" type="time"
-                                class="border rounded-sm px-3 py-2 w-full min-w-0 max-w-full" />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Fin (optionnelle) -->
-                <div class="space-y-1 min-w-0">
-                    <label class="text-sm opacity-70">Fin</label>
-
-                    <!-- ⚠️ md seulement, pas sm -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div class="space-y-1 min-w-0">
-                            <label class="text-xs opacity-60">Date (optionnel)</label>
-                            <input v-model="form.endDate" type="date"
-                                class="border rounded-sm px-3 py-2 w-full min-w-0 max-w-full" />
-                        </div>
-
-                        <div class="space-y-1 min-w-0">
-                            <label class="text-xs opacity-60">Heure (optionnel)</label>
-                            <input v-model="form.endTime" type="time"
-                                class="border rounded-sm px-3 py-2 w-full min-w-0 max-w-full" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-1 md:col-span-2 min-w-0">
-                    <div class="flex items-end justify-between gap-3">
-                        <label class="text-sm opacity-70">Description</label>
-                        <div class="text-xs opacity-60">
-                            {{ descriptionCount }}/{{ DESCRIPTION_MAX }}
-                        </div>
-                    </div>
-
-                    <textarea v-model="form.description"
-                        class="border rounded-sm px-3 py-2 w-full min-h-[90px] resize-none min-w-0"
-                        :maxlength="DESCRIPTION_MAX" />
+    <div class="mx-auto max-w-5xl space-y-4 overflow-x-hidden p-3 md:p-6">
+        <!-- En-tête : titre + choix de la vue -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-bold">Calendrier</h1>
+            <div class="flex items-center gap-2">
+                <StandaloneRefreshButton @refresh="fetchEvents" />
+                <div class="flex gap-1 rounded-full border border-border bg-surface p-1" role="radiogroup" aria-label="Vue">
+                    <button type="button" role="radio" :aria-checked="viewMode === 'calendar'"
+                        class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold"
+                        :class="viewMode === 'calendar' ? 'bg-accent text-accent-fg' : 'text-text-muted'"
+                        @click="setViewMode('calendar')">
+                        <Icon name="ph:calendar-blank" aria-hidden="true" /> Calendrier
+                    </button>
+                    <button type="button" role="radio" :aria-checked="viewMode === 'list'"
+                        class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold"
+                        :class="viewMode === 'list' ? 'bg-accent text-accent-fg' : 'text-text-muted'"
+                        @click="setViewMode('list')">
+                        <Icon name="ph:list-bullets" aria-hidden="true" /> Liste
+                    </button>
                 </div>
             </div>
+        </div>
 
-            <button @click="createEvent" class="bg-red-600 text-white px-4 py-2 rounded-sm">
-                Créer
+        <!-- Actions discrètes : filtres (repliés) et création (admins) -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="ui-btn ui-btn-secondary min-h-9 px-3" :aria-expanded="showFilters"
+                @click="showFilters = !showFilters">
+                <Icon name="ph:funnel" aria-hidden="true" />
+                Filtres
+                <span v-if="activeFilterCount" class="rounded-full bg-accent px-1.5 text-xs text-accent-fg">{{ activeFilterCount }}</span>
+                <Icon name="ph:caret-down" class="transition-transform" :class="showFilters ? 'rotate-180' : ''" aria-hidden="true" />
+            </button>
+            <span class="text-sm text-text-muted">
+                {{ filteredEvents.length }} événement{{ filteredEvents.length > 1 ? "s" : "" }}<template
+                    v-if="filteredEvents.length !== safeEvents.length"> sur {{ safeEvents.length }}</template>
+            </span>
+            <button v-if="canManage" type="button" class="ui-btn ui-btn-primary ml-auto min-h-9 px-3" aria-label="Ajouter un événement" @click="showCreate = true">
+                <Icon name="ph:plus-bold" aria-hidden="true" /> Ajouter
+            </button>
+        </div>
+
+        <section v-show="showFilters" class="ui-card space-y-4">
+            <div class="space-y-2">
+                <div class="text-sm font-semibold">Type</div>
+                <div class="flex flex-wrap gap-2">
+                    <button v-for="t in TYPE_OPTIONS" :key="t" type="button" :aria-pressed="filters.types.includes(t)"
+                        class="min-h-9 rounded-full border px-3 text-sm font-semibold" @click="toggleFilter('types', t)"
+                        :class="filters.types.includes(t) ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text-muted'">
+                        {{ t }}
+                    </button>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div class="text-sm font-semibold">Pour qui</div>
+                <div class="flex flex-wrap gap-2">
+                    <button v-for="w in FOR_WHO_OPTIONS" :key="w" type="button" :aria-pressed="filters.forWho.includes(w)"
+                        class="min-h-9 rounded-full border px-3 text-sm font-semibold" @click="toggleFilter('forWho', w)"
+                        :class="filters.forWho.includes(w) ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text-muted'">
+                        {{ w }}
+                    </button>
+                </div>
+            </div>
+            <button v-if="activeFilterCount" type="button" class="text-sm font-semibold text-accent underline-offset-2 hover:underline"
+                @click="resetFilters">
+                Tout afficher
             </button>
         </section>
 
-        <!-- FILTERS -->
-        <section class="border rounded-xl p-4 md:p-6 space-y-4">
-            <div class="flex items-center justify-between gap-4">
-                <h3 class="text-lg font-bold">Filtres</h3>
-                <button class="border px-3 py-2 rounded-sm" type="button" @click="resetFilters">
-                    Réinitialiser
-                </button>
-            </div>
+        <div v-if="errorMsg" class="rounded-lg bg-red-600/10 p-3 text-sm text-red-700 dark:text-red-300">
+            {{ errorMsg }}
+        </div>
 
-            <div class="grid gap-4 md:grid-cols-2">
-                <div class="space-y-2 min-w-0">
-                    <div class="text-sm font-semibold">Type</div>
-                    <div class="flex flex-wrap gap-2">
-                        <button v-for="t in TYPE_OPTIONS" :key="t" type="button" @click="toggleFilter('types', t)"
-                            class="border rounded-full px-3 py-2 text-sm"
-                            :class="filters.types.includes(t) ? 'bg-accent text-accent-fg' : 'bg-surface text-text'">
-                            {{ t }}
-                        </button>
-                    </div>
-                </div>
-
-                <div class="space-y-2 min-w-0">
-                    <div class="text-sm font-semibold">Pour qui</div>
-                    <div class="flex flex-wrap gap-2">
-                        <button v-for="w in FOR_WHO_OPTIONS" :key="w" type="button" @click="toggleFilter('forWho', w)"
-                            class="border rounded-full px-3 py-2 text-sm"
-                            :class="filters.forWho.includes(w) ? 'bg-accent text-accent-fg' : 'bg-surface text-text'">
-                            {{ w }}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- LIST / CALENDAR -->
-        <section class="space-y-3">
-            <div class="flex items-center justify-between gap-4 flex-wrap">
-                <h3 class="text-lg font-bold">Événements</h3>
-                <div class="flex items-center gap-3">
-                    <div class="text-sm opacity-70" v-if="viewMode === 'list'">
-                        {{ filteredEvents.length }} / {{ safeEvents.length }}
-                    </div>
-                    <div class="border rounded-full p-1 flex gap-1">
-                        <button type="button" class="px-3 py-1 rounded-full text-sm"
-                            :class="viewMode === 'list' ? 'bg-accent text-accent-fg' : 'text-text'"
-                            @click="setViewMode('list')">
-                            Liste
-                        </button>
-                        <button type="button" class="px-3 py-1 rounded-full text-sm"
-                            :class="viewMode === 'calendar' ? 'bg-accent text-accent-fg' : 'text-text'"
-                            @click="setViewMode('calendar')">
-                            Calendrier
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div v-if="loading" class="opacity-70">Chargement…</div>
-
-            <div v-else-if="viewMode === 'list'" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- CALENDRIER / LISTE -->
+        <div v-if="loading" class="py-6 text-center text-text-muted">Chargement…</div>
+        <MonthCalendar v-else-if="viewMode === 'calendar'" :events="filteredEvents" :can-manage="canManage" @delete="deleteEvent" />
+        <template v-else>
+            <p v-if="filteredEvents.length === 0" class="py-6 text-center text-sm text-text-muted">Aucun événement à afficher.</p>
+            <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-4">
                 <CardCalendar v-for="event in filteredEvents" :key="event.id" :event="event" :can-manage="canManage"
                     @delete="deleteEvent" />
             </div>
+        </template>
 
-            <MonthCalendar v-else :events="filteredEvents" :can-manage="canManage" @delete="deleteEvent" />
-        </section>
+        <!-- CRÉATION (admins) : dans une fenêtre, pour ne pas encombrer la page -->
+        <TheModal v-if="canManage" :isOpen="showCreate" title="Nouvel événement" @close="showCreate = false">
+            <form class="flex flex-col gap-4" @submit.prevent="createEvent">
+                <div>
+                    <label for="ce-title" class="ui-label">Titre <span class="text-red-500">*</span></label>
+                    <input id="ce-title" v-model="form.title" required class="ui-input" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="min-w-0">
+                        <label for="ce-type" class="ui-label">Type <span class="text-red-500">*</span></label>
+                        <select id="ce-type" v-model="form.type" class="ui-input">
+                            <option v-for="opt in TYPE_OPTIONS" :key="opt" :value="opt">{{ opt }}</option>
+                        </select>
+                    </div>
+                    <div class="min-w-0">
+                        <label for="ce-who" class="ui-label">Pour qui <span class="text-red-500">*</span></label>
+                        <select id="ce-who" v-model="form.forWho" class="ui-input">
+                            <option v-for="opt in FOR_WHO_OPTIONS" :key="opt" :value="opt">{{ opt }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <label for="ce-location" class="ui-label">Lieu <span class="text-red-500">*</span></label>
+                    <input id="ce-location" v-model="locationQuery" class="ui-input" autocomplete="off"
+                        @focus="onLocationFocus" @blur="onLocationBlur" @keydown="onLocationKeydown" />
+                    <span v-if="locationLoading" class="absolute right-3 top-10 text-xs text-text-muted">…</span>
+                    <p v-if="locationError" class="mt-1 text-xs text-text-muted">{{ locationError }}</p>
+                    <div v-if="locationOpen && locationSuggestions.length"
+                        class="absolute z-50 mt-2 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
+                        <button v-for="(s, i) in locationSuggestions" :key="s.label + i" type="button"
+                            class="w-full px-3 py-2 text-left text-sm hover:bg-bg"
+                            :class="i === activeIndex ? 'bg-bg' : ''" @mousedown.prevent="selectLocation(s)">
+                            <div class="truncate">{{ s.label }}</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="min-w-0">
+                        <label for="ce-start-date" class="ui-label">Début <span class="text-red-500">*</span></label>
+                        <input id="ce-start-date" v-model="form.startDate" type="date" required class="ui-input" />
+                    </div>
+                    <div class="min-w-0">
+                        <label for="ce-start-time" class="ui-label">Heure <span class="font-normal text-text-muted">(option.)</span></label>
+                        <input id="ce-start-time" v-model="form.startTime" type="time" class="ui-input" />
+                    </div>
+                    <div class="min-w-0">
+                        <label for="ce-end-date" class="ui-label">Fin <span class="font-normal text-text-muted">(option.)</span></label>
+                        <input id="ce-end-date" v-model="form.endDate" type="date" class="ui-input" />
+                    </div>
+                    <div class="min-w-0">
+                        <label for="ce-end-time" class="ui-label">Heure <span class="font-normal text-text-muted">(option.)</span></label>
+                        <input id="ce-end-time" v-model="form.endTime" type="time" class="ui-input" />
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-end justify-between gap-3">
+                        <label for="ce-desc" class="ui-label">Description <span class="font-normal text-text-muted">(facultatif)</span></label>
+                        <span class="mb-1 text-xs text-text-muted">{{ descriptionCount }}/{{ DESCRIPTION_MAX }}</span>
+                    </div>
+                    <textarea id="ce-desc" v-model="form.description" rows="2" class="ui-input resize-none"
+                        :maxlength="DESCRIPTION_MAX" />
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="button" class="ui-btn ui-btn-secondary flex-1" @click="showCreate = false">Annuler</button>
+                    <button type="submit" class="ui-btn ui-btn-primary flex-1">Créer</button>
+                </div>
+            </form>
+        </TheModal>
     </div>
 </template>
 
@@ -599,7 +564,6 @@ input[type="time"] {
     -webkit-appearance: none;
     appearance: none;
     display: block;
-    height: 42px;
     line-height: normal;
 }
 </style>

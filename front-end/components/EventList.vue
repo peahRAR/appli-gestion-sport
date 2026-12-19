@@ -1,171 +1,135 @@
 <template>
   <div>
-    <h2 class="text-xl font-semibold mb-2">Liste des cours</h2>
-    <div class="w-full">
-      <table class="min-w-full divide-y divide-border">
-        <thead class="bg-surface">
-          <tr class="bg-surface-2">
-            <th class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Date</th>
-            <th class="px-2 py-1 text-center max-w-2 text-xs font-medium text-text-muted uppercase tracking-wider">
-              Intitulé</th>
-            <th class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Visibilité</th>
-            <th class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider">Actions</th>
-          </tr>
-        </thead>
+    <p v-if="events.length === 0" class="py-6 text-center text-sm text-text-muted">Aucun cours à venir.</p>
 
-        <tbody class="bg-bg divide-y divide-border">
-          <tr v-for="(event, index) in paginatedEvents" :key="event.id">
-            <td class="px-2 py-2 whitespace-nowrap text-sm text-text font-semibold capitalize">
-              {{ formatDate(event.date_event) }}
-            </td>
+    <ul v-else class="flex flex-col gap-3">
+      <li v-for="event in events" :key="event.id" class="rounded-xl border border-border bg-surface p-3">
+        <div class="flex gap-3">
+          <!-- Date -->
+          <div class="flex w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-bg py-1 text-center">
+            <span class="text-xs font-semibold uppercase text-text-muted">{{ dayName(event.date_event) }}</span>
+            <span class="text-xl font-bold leading-tight">{{ dayNumber(event.date_event) }}</span>
+            <span class="text-xs uppercase text-text-muted">{{ monthName(event.date_event) }}</span>
+          </div>
 
-            <td class="px-2 py-2 max-w-20 text-sm text-text font-semibold uppercase">
-              {{ event.name_event }}
-            </td>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-bold uppercase">{{ event.name_event }}</p>
+            <p class="text-sm text-text-muted">
+              {{ time(event.date_event) }} · {{ event.coach }}
+            </p>
+            <p class="mt-1 flex flex-wrap items-center gap-1.5">
+              <span class="ui-chip" :class="statusChip(event).cls">
+                <Icon :name="statusChip(event).icon" aria-hidden="true" />
+                {{ statusChip(event).label }}
+              </span>
+              <span class="ui-chip bg-bg text-text-muted">
+                <Icon name="ph:users" aria-hidden="true" />
+                {{ registered(event) }}/{{ event.totalPlaces }}
+              </span>
+            </p>
+          </div>
+        </div>
 
-            <!-- Colonne Visibilité avec toggle -->
-            <td class="px-2 py-2 whitespace-nowrap text-sm font-semibold text-text">
-              <div class="flex items-center justify-center gap-2">
-                <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
-                  <input type="checkbox" class="sr-only peer" :checked="isVisible(event)"
-                    :disabled="loadingId === event.id" @change="onToggleVisibility(event)"
-                    aria-label="Basculer la visibilité du cours" />
-                  <div
-                    class="w-10 h-5 bg-bg rounded-full peer-checked:bg-green-500 transition-colors duration-200">
-                  </div>
-                  <div
-                    class="absolute left-0.5 top-0.5 w-4 h-4 bg-surface rounded-full transition-transform duration-200 peer-checked:translate-x-5">
-                  </div>
-                </label>
+        <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
+          <button type="button" class="ui-btn ui-btn-secondary flex-1 px-2" :disabled="loadingId === event.id"
+            @click="onToggleVisibility(event)">
+            <Icon :name="status(event) === 'visible' ? 'ph:eye-slash' : 'ph:eye'" aria-hidden="true" />
+            {{ status(event) === 'visible' ? 'Masquer' : 'Publier maintenant' }}
+          </button>
+          <button type="button" class="ui-icon-btn" aria-label="Modifier le cours" title="Modifier"
+            @click="$emit('edit-event', event)">
+            <Icon name="ph:pencil-simple" class="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" class="ui-icon-btn" aria-label="Dupliquer la semaine suivante"
+            title="Dupliquer (semaine suivante)" @click="$emit('duplicate-event', event)">
+            <Icon name="ph:copy" class="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" class="ui-icon-btn ui-icon-btn-danger" aria-label="Supprimer le cours" title="Supprimer"
+            @click="pendingDelete = event">
+            <Icon name="ph:trash" class="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      </li>
+    </ul>
 
-                <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
-                  :class="isVisible(event) ? 'bg-green-200 text-green-800' : 'bg-surface-2 text-text-muted'">
-                  {{ isVisible(event) ? 'Visible' : 'Masqué' }}
-                </span>
-              </div>
-            </td>
-
-            <td class="px-2 py-2 whitespace-nowrap text-sm font-semibold text-text">
-              <div class="flex items-center justify-center gap-2">
-                <button @click="emitEditEvent(event)" aria-label="Modifier le cours" title="Modifier"
-                  class="bg-blue-500 text-white p-2 rounded-md hover:bg-blue-600">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-                    <path fill="currentColor"
-                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zm17.71-10.04a1 1 0 0 0 0-1.42l-2.5-2.5a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75z" />
-                  </svg>
-                </button>
-                <button @click="emitDeleteEvent(event.id)" aria-label="Supprimer le cours" title="Supprimer"
-                  class="bg-red-500 text-white p-2 rounded-md hover:bg-red-600">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-                    <path fill="currentColor"
-                      d="M9 3v1H4v2h16V4h-5V3zM6 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8z" />
-                  </svg>
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    <div class="mt-4 flex justify-center">
-      <button
-        class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-center text-text font-bold rounded-lg shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center"
-        @click="prevPage" :class="{ hidden: currentPage === 1 }" :disabled="currentPage === 1">
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24">
-          <path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8l8 8l1.41-1.41L7.83 13H20z" />
-        </svg>
-      </button>
-      <span class="mx-4">{{ currentPage }}/{{ totalPages }}</span>
-      <button
-        class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-center text-text font-bold rounded-lg shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center"
-        @click="nextPage" :class="{ hidden: currentPage === totalPages }" :disabled="currentPage === totalPages">
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24">
-          <path fill="currentColor" d="m12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
-        </svg>
-      </button>
-    </div>
+    <TheModal :isOpen="!!pendingDelete" title="Supprimer le cours ?" @close="pendingDelete = null">
+      <div v-if="pendingDelete" class="space-y-4 text-sm">
+        <p>
+          <strong class="uppercase">{{ pendingDelete.name_event }}</strong> du {{ fullDate(pendingDelete.date_event) }}
+          sera supprimé<template v-if="registered(pendingDelete) > 0">, avec ses
+            <strong>{{ registered(pendingDelete) }} inscription{{ registered(pendingDelete) > 1 ? 's' : '' }}</strong></template>.
+        </p>
+        <div class="flex gap-2">
+          <button type="button" class="ui-btn ui-btn-secondary flex-1" @click="pendingDelete = null">Annuler</button>
+          <button type="button" class="ui-btn ui-btn-danger flex-1" @click="confirmDelete">Supprimer</button>
+        </div>
+      </div>
+    </TheModal>
   </div>
 </template>
 
 <script>
-import { formatDate } from "~/composables/useDateFormat";
+import { describePublication, publicationStatus } from "~/composables/usePublication";
+import { useToast } from "~/composables/useToast";
 
 export default {
   props: {
     events: { type: Array, required: true },
-    baseUrl: { type: String, required: true }, 
+    baseUrl: { type: String, required: true },
   },
+  emits: ["edit-event", "delete-event", "duplicate-event"],
   data() {
-    return { pageSize: 6, currentPage: 1, loadingId: null };
-  },
-  computed: {
-    paginatedEvents() {
-      const startIndex = (this.currentPage - 1) * this.pageSize;
-      return this.events.slice(startIndex, startIndex + this.pageSize);
-    },
-    totalPages() {
-      return Math.ceil(this.events.length / this.pageSize) || 1;
-    },
+    return { loadingId: null, pendingDelete: null };
   },
   methods: {
-    isVisible(ev) {
-      return typeof ev?.isVisible === 'boolean'
-        ? ev.isVisible
-        : (typeof ev?.is_visible === 'boolean' ? ev.is_visible : true);
+    status(ev) {
+      return publicationStatus(ev);
+    },
+    statusChip(ev) {
+      const s = this.status(ev);
+      if (s === "visible") return { label: "Visible", icon: "ph:eye", cls: "bg-green-600/15 text-green-800 dark:text-green-300" };
+      if (s === "scheduled") return { label: `Publié ${describePublication(ev.publishAt)}`, icon: "ph:clock", cls: "bg-accent/15 text-accent" };
+      return { label: "Masqué", icon: "ph:eye-slash", cls: "bg-bg text-text-muted" };
+    },
+    registered(ev) {
+      return Math.max(0, (ev.totalPlaces ?? 0) - (ev.places ?? 0));
+    },
+    dayName(d) { return new Date(d).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", ""); },
+    dayNumber(d) { return new Date(d).getDate(); },
+    monthName(d) { return new Date(d).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""); },
+    time(d) { return new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); },
+    fullDate(d) {
+      return new Date(d).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
     },
 
     async onToggleVisibility(event) {
-      const next = !this.isVisible(event);
-      const prev = this.isVisible(event);
-
-      // UI optimiste
-      event.isVisible = next;
-      event.is_visible = next;
+      const next = this.status(event) !== "visible";
       this.loadingId = event.id;
-
       try {
-        const token = localStorage.getItem("accessToken");
         const res = await fetch(`${this.baseUrl}/events/${event.id}/visibility`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
           },
           body: JSON.stringify({ is_visible: next }),
         });
-
-        if (!res.ok) {
-          const txt = await res.text();
-          throw new Error(`HTTP ${res.status} - ${txt}`);
-        }
-
-        // Optionnel : aligner sur la valeur renvoyée par le serveur
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const saved = await res.json().catch(() => null);
-        const serverVal = typeof saved?.isVisible === 'boolean'
-          ? saved.isVisible
-          : (typeof saved?.is_visible === 'boolean' ? saved.is_visible : next);
-
-        event.isVisible = serverVal;
-        event.is_visible = serverVal;
+        event.isVisible = typeof saved?.isVisible === "boolean" ? saved.isVisible : next;
+        event.publishAt = saved?.publishAt ?? null;
+        useToast().show(next ? "Cours publié." : "Cours masqué.");
       } catch (e) {
         console.error("Maj visibilité échouée :", e);
-        // rollback UI
-        event.isVisible = prev;
-        event.is_visible = prev;
-        // Option: afficher un toast/modal d’erreur ici si tu veux
+        useToast().show("Impossible de changer la visibilité. Réessaie.", "error", 4000);
       } finally {
         this.loadingId = null;
       }
     },
-
-    emitEditEvent(event) { this.$emit("edit-event", event); },
-    emitDeleteEvent(eventId) { this.$emit("delete-event", eventId); },
-    formatDate(date) { return formatDate(date); },
-    nextPage() { if (this.currentPage < this.totalPages) this.currentPage++; },
-    prevPage() { if (this.currentPage > 1) this.currentPage--; },
+    confirmDelete() {
+      this.$emit("delete-event", this.pendingDelete.id);
+      this.pendingDelete = null;
+    },
   },
 };
 </script>
-

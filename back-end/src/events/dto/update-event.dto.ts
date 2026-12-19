@@ -12,5 +12,6 @@ export class UpdateEventDto {
   coach?: string;
   overview?: string;
   isVisible?: boolean;
+  publishAt?: string | null;
   participants?: User[]; 
 }

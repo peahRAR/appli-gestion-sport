@@ -30,6 +30,11 @@ export class Event {
   @Column({ name: 'is_visible', default: true })
   isVisible: boolean;
 
+  // Publication programmée : à cette date le cours passe tout seul en visible
+  // (voir publication.ts). Toujours NULL pour un cours déjà visible.
+  @Column({ name: 'publish_at', type: 'timestamptz', nullable: true })
+  publishAt: Date | null;
+
   @OneToMany(() => ListsMember, listsMember => listsMember.event, { cascade: ['remove'] })
   listsMembers: ListsMember[];
 }

@@ -50,7 +50,8 @@ export class EventsController {
     @Param('id', ParseIntPipe) id: number,
     @Body('is_visible', new ParseBoolPipe()) isVisible: boolean,
   ) {
-    return this.eventsService.update(id, { isVisible });
+    // Bascule manuelle : annule toute publication programmée.
+    return this.eventsService.update(id, { isVisible, publishAt: null });
   }
 
   @UseGuards(AdminRoleGuard)

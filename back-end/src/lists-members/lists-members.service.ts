@@ -1,3 +1,4 @@
+import { isOpenForMembers } from '../events/publication';
 import {
   BadRequestException,
   ConflictException,
@@ -205,6 +206,9 @@ export class ListsMembersService {
       if (updateListsMemberDto.isParticipant) {
         const alreadyWaiting = await em.findOne(CourseWaitlist, { where: { eventId, userId } });
         if (!existingMember?.isParticipant && !alreadyWaiting) {
+          if (!actingForSomeoneElse && !isOpenForMembers(event, now)) {
+            throw new ForbiddenException(`Ce cours n'est pas encore ouvert aux inscriptions.`);
+          }
           const status = await this.disciplineService.getStatus(em, userId, now);
           if (status.isBlocked) {
             throw new ForbiddenException(

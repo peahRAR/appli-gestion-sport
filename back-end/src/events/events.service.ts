@@ -7,6 +7,7 @@ import { DISCIPLINE_RULES } from '../discipline/discipline.rules';
 
 const LISTING_HOURS_AFTER_START = 4;
 import { Event } from './events.entity';
+import { parsePublishAt, resolvePublication } from './publication';
 import { ListsMembersService } from 'src/lists-members/lists-members.service';
 import { PushNotificationsService } from '../push-notifications/push-notifications.service';
 
@@ -35,10 +36,18 @@ export class EventsService {
     // Convertir la durée en intervalle PostgreSQL
     const durationInterval = `PT${durationInMinutes}M`;
 
+    const publication = resolvePublication(
+      {
+        isVisible: createEventDto.isVisible ?? true,
+        publishAt: parsePublishAt(createEventDto.publishAt) ?? null,
+      },
+      new Date(createEventDto.date_event),
+    );
+
     const newEvent = this.eventRepository.create({
       ...createEventDto,
       duration: durationInterval,
-      isVisible: createEventDto.isVisible ?? true
+      ...publication,
     });
 
     await this.eventRepository.save(newEvent);
@@ -60,7 +69,43 @@ export class EventsService {
     return new Date(Date.now() - LISTING_HOURS_AFTER_START * 3600 * 1000);
   }
 
+  // Passe en visible les cours dont la date de publication est échue et
+  // prévient les membres. Appelée chaque minute par la tâche planifiée, et
+  // aussi avant chaque lecture de la liste : si le serveur était en veille à
+  // l'heure prévue, le premier membre qui ouvre l'app déclenche la
+  // publication. L'UPDATE ... RETURNING est atomique : deux appels simultanés
+  // ne notifient jamais deux fois le même cours.
+  async publishDueCourses(now: Date = new Date()): Promise<number> {
+    const result = await this.eventRepository
+      .createQueryBuilder()
+      .update(Event)
+      .set({ isVisible: true, publishAt: null })
+      .where('is_visible = false AND publish_at IS NOT NULL AND publish_at <= :now', { now })
+      .returning(['id', 'name_event'])
+      .execute();
+
+    const published: Array<{ name_event?: string }> = result.raw ?? [];
+    for (const course of published) {
+      this.pushNotificationsService
+        .notifyNewVisibleCourse({ name_event: course.name_event })
+        .catch((error) => this.logger.warn(`notifyNewVisibleCourse failed: ${error?.message || error}`));
+    }
+    if (published.length > 0) {
+      this.logger.log(`${published.length} cours publié(s) automatiquement.`);
+    }
+    return published.length;
+  }
+
+  private async publishDueCoursesSafely(): Promise<void> {
+    try {
+      await this.publishDueCourses();
+    } catch (error) {
+      this.logger.warn(`publishDueCourses failed: ${error?.message || error}`);
+    }
+  }
+
   async findAll(options?: { visible?: boolean }): Promise<Event[]> {
+    await this.publishDueCoursesSafely();
     const where: any = { date_event: MoreThanOrEqual(this.listingCutoff()) };
     if (options?.visible === true || options?.visible === false) {
       where.isVisible = options.visible;
@@ -73,6 +118,7 @@ export class EventsService {
   }
 
   async findAllVisible(): Promise<Event[]> {
+    await this.publishDueCoursesSafely();
     return this.eventRepository.find({
       where: { isVisible: true, date_event: MoreThanOrEqual(this.listingCutoff()) },
       order: { date_event: 'ASC' },
@@ -94,12 +140,30 @@ export class EventsService {
     if (updateEventDto.date_event) updatedEvent.date_event = updateEventDto.date_event;
     if (updateEventDto.name_event) updatedEvent.name_event = updateEventDto.name_event;
     if (updateEventDto.coach) updatedEvent.coach = updateEventDto.coach;
-    if (updateEventDto.overview) updatedEvent.overview = updateEventDto.overview;
+    if (typeof updateEventDto.overview === 'string') updatedEvent.overview = updateEventDto.overview;
 
     // --- visibilité: accepte camelCase et snake_case
     const anyDto = updateEventDto as any;
-    if (typeof anyDto.isVisible === 'boolean') updatedEvent.isVisible = anyDto.isVisible;
-    else if (typeof anyDto.is_visible === 'boolean') updatedEvent.isVisible = anyDto.is_visible;
+    let wantedVisible: boolean | undefined;
+    if (typeof anyDto.isVisible === 'boolean') wantedVisible = anyDto.isVisible;
+    else if (typeof anyDto.is_visible === 'boolean') wantedVisible = anyDto.is_visible;
+
+    // --- publication programmée : on part de l'état actuel du cours et on
+    // applique ce que la requête change (undefined = inchangé).
+    const wantedPublishAt = parsePublishAt(anyDto.publishAt);
+    if (before && (wantedVisible !== undefined || wantedPublishAt !== undefined || updatedEvent.date_event)) {
+      const publication = resolvePublication(
+        {
+          isVisible: wantedVisible ?? before.isVisible,
+          publishAt: wantedPublishAt !== undefined ? wantedPublishAt : before.publishAt,
+        },
+        new Date((updatedEvent.date_event as Date) ?? before.date_event),
+      );
+      updatedEvent.isVisible = publication.isVisible;
+      updatedEvent.publishAt = publication.publishAt;
+    } else if (wantedVisible !== undefined) {
+      updatedEvent.isVisible = wantedVisible;
+    }
 
     // --- durée: rendre le parsing tolérant
     if (anyDto.duration !== undefined) {

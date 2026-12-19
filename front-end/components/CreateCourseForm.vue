@@ -1,134 +1,118 @@
 <template>
-  <div>
-    <h2 class="text-xl font-semibold mb-2">Créer un nouveau cours</h2>
-    <form @submit.prevent="submitForm" class="flex flex-col space-y-4">
-      <!-- Name Event -->
-      <div class="flex flex-col">
-        <label for="title" class="font-semibold">Titre du cours</label>
-        <input
-          type="text"
-          v-model="newCourse.name_event"
-          id="title"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        />
+  <form class="flex flex-col gap-4" @submit.prevent="submitForm">
+    <div>
+      <label for="course-title" class="ui-label">Titre du cours</label>
+      <input id="course-title" v-model.trim="course.name_event" type="text" required class="ui-input"
+        placeholder="Ex. MMA adultes" />
+    </div>
+    <div>
+      <label for="course-coach" class="ui-label">Coach</label>
+      <input id="course-coach" v-model.trim="course.coach" type="text" required class="ui-input" />
+    </div>
+    <div>
+      <label for="course-date" class="ui-label">Début</label>
+      <input id="course-date" v-model="course.date_local" type="datetime-local" required class="ui-input" />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label for="course-duration" class="ui-label">Durée (min)</label>
+        <input id="course-duration" v-model.number="course.duration" type="number" min="1" inputmode="numeric"
+          required class="ui-input" />
       </div>
-      <!-- Overview -->
-      <div class="flex flex-col">
-        <label for="description" class="font-semibold">Description du cours</label>
-        <textarea
-          v-model="newCourse.overview"
-          id="description"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        ></textarea>
+      <div>
+        <label for="course-places" class="ui-label">Places</label>
+        <input id="course-places" v-model.number="course.totalPlaces" type="number" min="1" inputmode="numeric"
+          required class="ui-input" />
       </div>
-      <!-- Coach -->
-      <div class="flex flex-col">
-        <label class="font-semibold" for="coach">Nom du coach</label>
-        <input
-          type="text"
-          v-model="newCourse.coach"
-          id="coach"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        />
-      </div>
-      <!-- Date -->
-      <div class="flex flex-col">
-        <label class="font-semibold" for="date">Date et heure de début</label>
-        <input
-          type="datetime-local"
-          v-model="newCourse.date_event"
-          id="date"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        />
-      </div>
-      <!-- Duration -->
-      <div class="flex flex-col">
-        <label class="font-semibold" for="duration">Durée du cours (en minutes)</label>
-        <input
-          type="number"
-          v-model="newCourse.duration"
-          id="duration"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        />
-      </div>
-      <!-- Total places -->
-      <div class="flex flex-col">
-        <label class="font-semibold" for="totalSeats"
-          >Nombre de places total disponibles</label
-        >
-        <input
-          type="number"
-          v-model="newCourse.totalPlaces"
-          id="totalSeats"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-        />
-      </div>
+    </div>
+    <div>
+      <label for="course-overview" class="ui-label">Description <span class="font-normal text-text-muted">(facultatif)</span></label>
+      <textarea id="course-overview" v-model="course.overview" rows="2" class="ui-input"></textarea>
+    </div>
 
-      <!-- Visibility -->
-      <div class="flex items-center gap-3 mt-2">
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" v-model="newCourse.isVisible" class="sr-only peer" />
-          <div
-            class="w-12 h-6 bg-bg rounded-full peer peer-checked:bg-green-500 transition-colors duration-200"
-          ></div>
-          <div
-            class="absolute left-0.5 top-0.5 bg-surface w-5 h-5 rounded-full transition-transform duration-200 peer-checked:translate-x-6"
-          ></div>
-        </label>
-        <span
-          class="text-sm font-medium"
-          :class="newCourse.isVisible ? 'text-green-600' : 'text-text-muted'"
-        >
-          {{ newCourse.isVisible ? "Visible" : "Masqué" }}
-        </span>
-      </div>
+    <CoursePublicationField v-model:visible="course.isVisible" v-model:publish-at="course.publishAt"
+      :course-start="startIso" @mode="publicationMode = $event" />
 
-      <!-- Submit Button -->
-      <button
-        type="submit"
-        class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600"
-      >
-        Créer le cours
-      </button>
-    </form>
-  </div>
+    <!-- Les erreurs de publication sont déjà affichées sous le champ de date. -->
+    <button type="submit" class="ui-btn ui-btn-primary w-full" :disabled="busy || !!error">
+      <Icon name="ph:plus-bold" aria-hidden="true" />
+      {{ submitLabel }}
+    </button>
+  </form>
 </template>
 
 <script>
+import { toLocalInput, fromLocalInput } from "~/composables/usePublication";
+
+const empty = () => ({
+  name_event: "",
+  overview: "",
+  coach: "",
+  date_local: "",
+  duration: null,
+  totalPlaces: null,
+  isVisible: true,
+  publishAt: null,
+});
+
 export default {
+  props: { busy: { type: Boolean, default: false } },
+  emits: ["create"],
   data() {
-    return {
-      newCourse: {
-        name_event: "",
-        overview: "",
-        date_event: "",
-        coach: "",
-        duration: 0,
-        totalPlaces: 0,
-        isVisible: true,
-      },
-    };
+    return { course: empty(), publicationMode: "visible" };
+  },
+  computed: {
+    startIso() {
+      return fromLocalInput(this.course.date_local);
+    },
+    submitLabel() {
+      if (this.course.isVisible) return "Créer et publier";
+      return this.course.publishAt ? "Créer et programmer" : "Créer (masqué)";
+    },
+    error() {
+      if (this.publicationMode === "scheduled" && !this.course.publishAt) {
+        return "Choisis la date de publication.";
+      }
+      if (!this.course.isVisible && this.course.publishAt && this.startIso
+        && new Date(this.course.publishAt) >= new Date(this.startIso)) {
+        return "La publication doit avoir lieu avant le début du cours.";
+      }
+      return "";
+    },
   },
   methods: {
     submitForm() {
-      // Convertir la date locale en UTC
-      const localDate = new Date(this.newCourse.date_event).toISOString();
-
-      // Assigner la date en UTC à newCourse.date_event
-      this.newCourse.date_event = localDate;
-
-      // Émettre l'événement avec les données du formulaire
-      this.$emit("create", this.newCourse);
-
-      // Réinitialiser le formulaire
-      this.newCourse = {
-        name_event: "",
-        overview: "",
-        date_event: "",
-        coach: "",
-        duration: 0,
-        totalPlaces: 0,
-        isVisible: true,
+      if (this.error) return;
+      const c = this.course;
+      this.$emit("create", {
+        name_event: c.name_event,
+        overview: c.overview,
+        coach: c.coach,
+        date_event: this.startIso,
+        duration: String(c.duration),
+        totalPlaces: c.totalPlaces,
+        places: c.totalPlaces,
+        isVisible: c.isVisible,
+        publishAt: c.isVisible ? null : c.publishAt,
+      });
+    },
+    reset() {
+      this.course = empty();
+    },
+    // Pré-remplit le formulaire à partir d'un cours existant, une semaine plus tard.
+    prefillFrom(ev) {
+      const start = new Date(ev.date_event);
+      start.setDate(start.getDate() + 7);
+      const d = ev.duration || {};
+      const minutes = typeof d === "object" ? (d.hours || 0) * 60 + (d.minutes || 0) : parseInt(d, 10) || null;
+      this.course = {
+        ...empty(),
+        name_event: ev.name_event || "",
+        overview: ev.overview || "",
+        coach: ev.coach || "",
+        date_local: toLocalInput(start.toISOString()),
+        duration: minutes,
+        totalPlaces: ev.totalPlaces ?? null,
       };
     },
   },

@@ -9,4 +9,5 @@ export class CreateEventDto {
   overview?: string;
   participants?: User[];
   isVisible?: boolean; 
+  publishAt?: string | null;
 }

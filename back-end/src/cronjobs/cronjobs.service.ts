@@ -35,6 +35,12 @@ export class CronjobsService {
     }
   }
 
+  // Publication programmée des cours (voir EventsService.publishDueCourses).
+  @Cron(CronExpression.EVERY_MINUTE)
+  async publishScheduledCourses() {
+    await this.eventsService.publishDueCourses();
+  }
+
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async deactivateInactiveUsers() {
     const raw = this.configService.get<string>('INACTIVITY_DEACTIVATION_MONTHS');

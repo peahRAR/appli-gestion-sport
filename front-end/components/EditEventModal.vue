@@ -1,129 +1,113 @@
 <!-- EditEventModal.vue -->
 <template>
-    <TheModal :isOpen="isOpen" @close="close" title="Modifier l'événement">
-        <form @submit.prevent="saveChanges(event.id)" data-event-id="event.id">
-            <!-- Nom de l'événement -->
-            <div class="flex flex-col mb-4">
-                <label for="title">Titre du cours : </label>
-                <input type="text" v-model="event.name_event" id="title"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" />
-            </div>
-            <!-- Description -->
-            <div class="flex flex-col mb-4">
-                <label for="description">Description du cours : </label>
-                <textarea v-model="event.overview" id="description"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" placeholder=""></textarea>
-            </div>
-            <!-- Coach -->
-            <div class="flex flex-col mb-4">
-                <label for="coach">Nom du coach : </label>
-                <input type="text" v-model="event.coach" id="coach"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" />
-            </div>
-            <!-- Date -->
-            <div class="flex flex-col">
-                <label class="font-semibold" for="date">Date et heure de début</label>
-                <input type="datetime-local" v-model="formattedDate" @input="updateDate($event.target.value)" id="date"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" />
-            </div>
-            <!-- Duration -->
-            <div class="flex flex-col">
-                <label class="font-semibold" for="duration">Durée du cours (en minutes)</label>
-                <input type="number" v-model="durationInMinutes" id="duration"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" />
-            </div>
-            <!-- Places -->
-            <div class="flex flex-col mb-4">
-                <label for="totalSeats">Nombre de places total disponibles :</label>
-                <input type="number" v-model="event.totalPlaces" id="totalSeats"
-                    class="border border-border bg-surface-2 px-4 py-2 rounded-md" />
-            </div>
+  <TheModal :isOpen="isOpen" @close="close" title="Modifier le cours">
+    <form v-if="form" class="flex flex-col gap-4" @submit.prevent="save">
+      <div>
+        <label for="edit-title" class="ui-label">Titre du cours</label>
+        <input id="edit-title" v-model.trim="form.name_event" type="text" required class="ui-input" />
+      </div>
+      <div>
+        <label for="edit-coach" class="ui-label">Coach</label>
+        <input id="edit-coach" v-model.trim="form.coach" type="text" required class="ui-input" />
+      </div>
+      <div>
+        <label for="edit-date" class="ui-label">Début</label>
+        <input id="edit-date" v-model="form.date_local" type="datetime-local" required class="ui-input" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="edit-duration" class="ui-label">Durée (min)</label>
+          <input id="edit-duration" v-model.number="form.duration" type="number" min="1" inputmode="numeric" required
+            class="ui-input" />
+        </div>
+        <div>
+          <label for="edit-places" class="ui-label">Places</label>
+          <input id="edit-places" v-model.number="form.totalPlaces" type="number" min="1" inputmode="numeric" required
+            class="ui-input" />
+        </div>
+      </div>
+      <div>
+        <label for="edit-overview" class="ui-label">Description <span class="font-normal text-text-muted">(facultatif)</span></label>
+        <textarea id="edit-overview" v-model="form.overview" rows="2" class="ui-input"></textarea>
+      </div>
 
-            <!-- Visibilité  -->
-            <div class="flex items-center gap-3 mb-2">
-                <span class="font-semibold">Visibilité :</span>
-                <label class="relative inline-flex items-center cursor-pointer select-none">
-                    <input type="checkbox" v-model="event.isVisible" class="sr-only peer"
-                        aria-label="Basculer la visibilité du cours" />
-                    <div
-                        class="w-12 h-6 bg-bg rounded-full transition-colors duration-200 peer-checked:bg-green-500">
-                    </div>
-                    <div
-                        class="absolute left-0.5 top-0.5 w-5 h-5 bg-surface rounded-full transition-transform duration-200 peer-checked:translate-x-6">
-                    </div>
-                </label>
-                <span :class="event.isVisible ? 'text-green-600' : 'text-text-muted'" class="text-sm font-medium">
-                    {{ event.isVisible ? 'Visible' : 'Masqué' }}
-                </span>
-            </div>
+      <CoursePublicationField v-model:visible="form.isVisible" v-model:publish-at="form.publishAt"
+        :course-start="startIso" @mode="mode = $event" />
 
-            <!-- Save -->
-            <button type="submit"
-                class="bg-green-500 w-full mt-4 text-white px-4 py-1 rounded-md hover:bg-green-600 focus:outline-hidden focus:ring-2 focus:ring-green-500">
-                Sauvegarder
-            </button>
-        </form>
-    </TheModal>
+      <div class="flex gap-2">
+        <button type="button" class="ui-btn ui-btn-secondary flex-1" @click="close">Annuler</button>
+        <button type="submit" class="ui-btn ui-btn-primary flex-1" :disabled="!!error">Enregistrer</button>
+      </div>
+    </form>
+  </TheModal>
 </template>
 
 <script>
+import { toLocalInput, fromLocalInput } from "~/composables/usePublication";
+
 export default {
-    props: {
-        isOpen: Boolean,
-        event: Object
+  props: {
+    isOpen: Boolean,
+    event: Object,
+  },
+  emits: ["close", "save-changes"],
+  data() {
+    return { form: null, mode: "visible" };
+  },
+  computed: {
+    startIso() {
+      return this.form ? fromLocalInput(this.form.date_local) : null;
     },
-    data() {
-        return {
-            newDuration: null,
-            newDate: null
-        }
+    error() {
+      if (!this.form) return "";
+      if (this.mode === "scheduled" && !this.form.publishAt) return "Choisis la date de publication.";
+      if (!this.form.isVisible && this.form.publishAt && this.startIso
+        && new Date(this.form.publishAt) >= new Date(this.startIso)) {
+        return "La publication doit avoir lieu avant le début du cours.";
+      }
+      return "";
     },
-    computed: {
-        formattedDate: {
-            get() {
-                if (!this.event.date_event) return '';
-                const date = new Date(this.event.date_event);
-                const offset = date.getTimezoneOffset();
-                const localDate = new Date(date.getTime() - (offset * 60 * 1000));
-                return localDate.toISOString().slice(0, 16);
-            },
-            set(value) {
-                this.newDate = value;
-            }
-        },
-        durationInMinutes: {
-            get() {
-                if (!this.event.duration) return 0;
-                const hours = this.event.duration.hours || 0;
-                const minutes = this.event.duration.minutes || 0;
-                return (hours * 60) + minutes;
-            },
-            set(value) {
-                this.newDuration = value
-            }
-        }
+  },
+  watch: {
+    // Copie de travail : rien n'est modifié dans la liste tant qu'on n'a pas enregistré.
+    isOpen: {
+      immediate: true,
+      handler(open) {
+        if (!open || !this.event?.id) return;
+        const ev = this.event;
+        const d = ev.duration || {};
+        const minutes = typeof d === "object" ? (d.hours || 0) * 60 + (d.minutes || 0) : parseInt(d, 10) || 0;
+        this.form = {
+          name_event: ev.name_event || "",
+          coach: ev.coach || "",
+          overview: ev.overview || "",
+          date_local: toLocalInput(ev.date_event),
+          duration: minutes,
+          totalPlaces: ev.totalPlaces,
+          isVisible: ev.isVisible !== false,
+          publishAt: ev.publishAt || null,
+        };
+      },
     },
-    methods: {
-        close() {
-            this.$emit('close');
-        },
-        saveChanges(eventId) {
-            // Vérifier si newDate ou newDuration sont null ou undefined, et assigner les valeurs initiales si c'est le cas
-            const finalDate = this.newDate || this.event.date_event;
-            const finalDuration = this.newDuration !== null && this.newDuration !== undefined ? this.newDuration : this.event.duration;
-
-            // Mettre à jour l'événement avec les nouvelles valeurs
-            const updatedEvent = {
-                ...this.event,
-                date_event: new Date(finalDate).toISOString(),
-                duration: finalDuration.toString()
-            };
-
-            this.$emit('save-changes', eventId, updatedEvent);
-        },
-        updateDate(value) {
-            this.event.date_event = new Date(value).toISOString();
-        },
-    }
-}
+  },
+  methods: {
+    close() {
+      this.$emit("close");
+    },
+    save() {
+      if (this.error) return;
+      const f = this.form;
+      this.$emit("save-changes", this.event.id, {
+        name_event: f.name_event,
+        coach: f.coach,
+        overview: f.overview,
+        date_event: this.startIso,
+        duration: String(f.duration),
+        totalPlaces: f.totalPlaces,
+        isVisible: f.isVisible,
+        publishAt: f.isVisible ? null : f.publishAt,
+      });
+    },
+  },
+};
 </script>

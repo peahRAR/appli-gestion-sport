@@ -1,17 +1,12 @@
 <template>
-  <section class="rounded-sm bg-surface">
-    <header class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="text-xl font-semibold">{{ title }}</h2>
-      <span class="text-sm text-text-muted">{{ users.length }} compte{{ users.length > 1 ? "s" : "" }}</span>
-    </header>
-
-    <p v-if="users.length === 0" class="px-2 pb-4 text-sm text-text-muted">
+  <section>
+    <p v-if="users.length === 0" class="py-4 text-center text-sm text-text-muted">
       {{ emptyText }}
     </p>
 
     <template v-else>
       <!-- Tout sélectionner : porte sur TOUTE la liste, pas seulement la page affichée -->
-      <label class="mb-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-md bg-surface-2 px-3 py-2">
+      <label class="mb-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-bg px-3 py-2">
         <input
           type="checkbox"
           class="h-5 w-5 accent-blue-600"
@@ -25,14 +20,18 @@
       </label>
 
       <ul class="divide-y divide-border">
-        <li v-for="user in paginatedUsers" :key="user.id" class="flex items-center gap-3 py-2">
-          <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-1">
+        <li v-for="user in paginatedUsers" :key="user.id" class="flex flex-col gap-2 py-3">
+          <label class="flex min-w-0 cursor-pointer items-center gap-3 px-1">
             <input
               type="checkbox"
               class="h-5 w-5 shrink-0 accent-blue-600"
               :checked="selectedIds.includes(user.id)"
               @change="toggle(user.id)"
             />
+            <img v-if="user.avatar" :src="user.avatar" alt="" loading="lazy" class="h-10 w-10 shrink-0 rounded-full object-cover" />
+            <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg text-text-muted">
+              <Icon name="ph:user" aria-hidden="true" />
+            </span>
             <span class="min-w-0">
               <span class="block truncate font-semibold capitalize text-text">
                 {{ [user.firstname, user.name].filter(Boolean).join(" ") || user.email || "Sans nom" }}
@@ -42,10 +41,10 @@
               </span>
             </span>
           </label>
-          <div class="flex shrink-0 gap-2">
+          <div class="flex gap-2 pl-9">
             <button
               type="button"
-              class="min-h-11 rounded-md bg-green-600 px-3 text-sm font-medium text-white hover:bg-green-700"
+              class="ui-btn flex-1 bg-green-600 px-3 text-white hover:bg-green-700"
               :aria-label="`${reactivateLabel} ${user.firstname || ''} ${user.name || ''}`"
               @click="$emit('reactivate', user)"
             >
@@ -54,11 +53,11 @@
             <button
               v-if="canDelete"
               type="button"
-              class="min-h-11 rounded-md bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700"
+              class="ui-icon-btn ui-icon-btn-danger"
               :aria-label="`Supprimer ${user.firstname || ''} ${user.name || ''}`"
               @click="confirmSingleDelete(user)"
             >
-              Supprimer
+              <Icon name="ph:trash" class="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </li>
@@ -67,7 +66,7 @@
       <nav v-if="totalPages > 1" class="mt-3 flex items-center justify-center gap-4" aria-label="Pagination">
         <button
           type="button"
-          class="min-h-11 rounded-md bg-surface-2 px-4 disabled:opacity-40"
+          class="ui-btn ui-btn-secondary"
           :disabled="currentPage === 1"
           @click="currentPage--"
         >
@@ -76,7 +75,7 @@
         <span class="text-sm">{{ currentPage }}/{{ totalPages }}</span>
         <button
           type="button"
-          class="min-h-11 rounded-md bg-surface-2 px-4 disabled:opacity-40"
+          class="ui-btn ui-btn-secondary"
           :disabled="currentPage === totalPages"
           @click="currentPage++"
         >

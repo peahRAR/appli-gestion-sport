@@ -1,383 +1,198 @@
 <template>
   <div>
-    <h2 class="text-xl font-semibold mb-2">Liste des utilisateurs</h2>
-
-    <!-- Filter / Sort / Search -->
-    <div class="flex justify-between gap-4 flex-wrap">
-      <div class="flex items-center space-x-4 mb-4">
-        <select
-          v-model="currentSortBy"
-          class="block bg-surface border border-border-strong hover:border-text-muted py-2 rounded-sm shadow-sm leading-tight focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-        >
-          <option value="null">Trier par ...</option>
-          <option v-for="cat in sortByList" :key="cat.value" :value="cat.value">
-            {{ cat.cat }}
-          </option>
-        </select>
-
-        <button
-          @click="updateSortOrder()"
-          class="inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-          type="button"
-        >
-          <svg
-            v-if="asc"
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 256 256"
-          >
-            <path
-              fill="currentColor"
-              d="M128 128a12 12 0 0 1-12 12H48a12 12 0 0 1 0-24h68a12 12 0 0 1 12 12M48 76h132a12 12 0 0 0 0-24H48a12 12 0 0 0 0 24m52 104H48a12 12 0 0 0 0 24h52a12 12 0 0 0 0-24m132.49-20.49a12 12 0 0 0-17 0L196 179v-67a12 12 0 0 0-24 0v67l-19.51-19.52a12 12 0 0 0-17 17l40 40a12 12 0 0 0 17 0l40-40a12 12 0 0 0 0-16.97"
-            />
-          </svg>
-          <svg
-            v-else
-            xmlns="http://www.w3.org/2000/svg"
-            width="22"
-            height="22"
-            viewBox="0 0 256 256"
-          >
-            <path
-              fill="currentColor"
-              d="M36 128a12 12 0 0 1 12-12h68a12 12 0 0 1 0 24H48a12 12 0 0 1-12-12m12-52h52a12 12 0 0 0 0-24H48a12 12 0 0 0 0 24m132 104H48a12 12 0 0 0 0 24h132a12 12 0 0 0 0-24m52.49-100.49l-40-40a12 12 0 0 0-17 0l-40 40a12 12 0 0 0 17 17L172 77v67a12 12 0 0 0 24 0V77l19.51 19.52a12 12 0 0 0 17-17Z"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-4 mb-4">
-        <select
-          v-model="filterOption"
-          class="block w-24 bg-surface border border-border-strong hover:border-text-muted py-2 rounded-sm shadow-sm leading-tight focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-        >
-          <option v-for="cat in filterList" :key="cat.value" :value="cat.value">
-            {{ cat.filter }}
-          </option>
-        </select>
-
-        <!-- Search -->
-        <div class="flex items-center gap-2 min-w-0">
-          <input
-            v-model.trim="searchQuery"
-            type="text"
-            placeholder="Rechercher prénom ou nom…"
-            class="block w-40 sm:w-64 bg-surface border border-border-strong hover:border-text-muted py-2 px-3 rounded-sm shadow-sm leading-tight focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-          />
-          <button
-            v-if="searchQuery"
-            @click="searchQuery = ''"
-            class="shrink-0 px-3 py-2 bg-surface-2 hover:bg-bg rounded-sm"
-            type="button"
-          >
-            Effacer
-          </button>
-        </div>
-      </div>
+    <!-- Recherche -->
+    <div class="relative">
+      <Icon name="ph:magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+      <input v-model.trim="searchQuery" type="search" placeholder="Rechercher un membre…" aria-label="Rechercher un membre"
+        class="ui-input pl-10" />
     </div>
 
-    <div class="overflow-x-auto">
-      <table class="mx-auto w-full min-w-full divide-y divide-border">
-        <thead class="bg-surface">
-          <tr class="bg-surface-2">
-            <th
-              scope="col"
-              class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider"
-            >
-              Statut
-            </th>
-
-            <th
-              v-for="col in currentColumns"
-              :key="col"
-              scope="col"
-              class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider"
-            >
-              {{ columnsNames[col] || col }}
-            </th>
-
-            <th
-              scope="col"
-              class="px-2 py-1 text-center text-xs font-medium text-text-muted uppercase tracking-wider"
-            >
-              Actions
-            </th>
-          </tr>
-        </thead>
-
-        <tbody class="bg-surface divide-y divide-border">
-          <tr
-            v-for="user in paginatedUsers"
-            :key="user.id"
-            :class="userBgColor(user)"
-          >
-            <td class="px-2 py-2 whitespace-nowrap text-sm text-text-muted">
-              <span class="inline-flex items-center gap-1">
-                <Icon
-                  v-if="!user.date_end_pay || new Date(user.date_end_pay) < new Date()"
-                  name="tabler:tax-euro"
-                  class="text-text text-lg shrink-0"
-                />
-                <svg
-                  v-if="!user.hasLicense"
-                  class="text-text shrink-0"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    fill="currentColor"
-                    d="M14 13h5v-2h-5zm0-3h5V8h-5zm-9 6h8v-.55q0-1.125-1.1-1.787T9 13q-1.8 0-2.9.663T5 15.45zm4-4q.825 0 1.413-.587T11 10q0-.825-.587-1.412T9 8q-.825 0-1.412.588T7 10q0 .825.588 1.413T9 12m-5 8q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm0-2h16V6H4zm0 0V6z"
-                  />
-                </svg>
-                <span
-                  v-if="user.hasFmmafLicense"
-                  class="inline-flex items-center gap-1"
-                  :title="`Grade : ${gradeLabel(user.grade)}`"
-                >
-                  <span
-                    class="inline-block w-2.5 h-2.5 rounded-full shrink-0"
-                    :class="{ 'ring-1 ring-border-strong': (user.grade || 'blanc') === 'blanc' }"
-                    :style="{ backgroundColor: gradeColor(user.grade) }"
-                  ></span>
-                  <span v-if="user.formation && user.formation !== 'aucune'" class="text-[10px] font-semibold text-text-muted">
-                    {{ user.formation }}
-                  </span>
-                </span>
-              </span>
-            </td>
-
-            <td
-              v-for="col in currentColumns"
-              :key="col"
-              class="px-2 py-2 whitespace-nowrap text-center text-sm text-text font-semibold capitalize"
-            >
-              {{ user[col] }}
-            </td>
-
-            <td
-              class="px-2 py-2 whitespace-nowrap text-sm font-semibold text-center pt-4 text-text-muted"
-            >
-              <button @click="openModal(user)" class="text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2" type="button">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5 text-text hover:text-text-muted transition duration-300"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fill-rule="evenodd"
-                    d="M10 12l-6-6h12l-6 6z"
-                    clip-rule="evenodd"
-                  />
-                </svg>
-              </button>
-            </td>
-          </tr>
-
-          <tr v-if="paginatedUsers.length === 0">
-            <td :colspan="currentColumns.length + 2" class="px-3 py-6 text-center text-sm text-text-muted">
-              Aucun utilisateur trouvé
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- Filtres -->
+    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrer les membres">
+      <button v-for="f in shownFilters" :key="f.value" type="button" :aria-pressed="filterOption === f.value"
+        class="min-h-9 rounded-full border px-3 text-sm font-semibold"
+        :class="filterOption === f.value ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text'"
+        @click="filterOption = f.value">
+        {{ f.label }}
+        <span class="ml-0.5 opacity-70">{{ countFor(f.value) }}</span>
+      </button>
     </div>
 
-    <!-- Pagination -->
-    <div class="mt-4 w-full flex items-center">
-      <div>
-        <select v-model.number="pageSize">
-          <option :value="10">10</option>
-          <option :value="25">25</option>
-          <option :value="35">35</option>
-          <option :value="50">50</option>
-          <option :value="75">75</option>
-        </select>
-      </div>
-
-      <div class="flex justify-center w-full items-center">
-        <button
-          class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-center text-text font-bold rounded-lg shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center"
-          @click="prevPage"
-          :class="{ hidden: currentPage === 1 }"
-          :disabled="currentPage === 1"
-          type="button"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24">
-            <path
-              fill="currentColor"
-              d="M20 11H7.83l5.59-5.59L12 4l-8 8l8 8l1.41-1.41L7.83 13H20z"
-            />
-          </svg>
-        </button>
-
-        <span class="mx-4">{{ currentPage }}/{{ totalPages }}</span>
-
-        <button
-          class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-center text-text font-bold rounded-lg shadow-md focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center"
-          @click="nextPage"
-          :class="{ hidden: currentPage === totalPages }"
-          :disabled="currentPage === totalPages"
-          type="button"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24">
-            <path
-              fill="currentColor"
-              d="m12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"
-            />
-          </svg>
-        </button>
-      </div>
+    <!-- Tri -->
+    <div class="mt-3 flex items-center gap-2">
+      <label for="user-sort" class="text-sm text-text-muted">Trier par</label>
+      <select id="user-sort" v-model="currentSortBy" class="ui-input w-auto flex-1">
+        <option v-for="s in sorts" :key="s.value" :value="s.value">{{ s.label }}</option>
+      </select>
+      <button type="button" class="ui-icon-btn" :aria-label="asc ? 'Ordre croissant' : 'Ordre décroissant'"
+        @click="asc = !asc">
+        <Icon :name="asc ? 'ph:sort-ascending' : 'ph:sort-descending'" class="h-5 w-5" aria-hidden="true" />
+      </button>
     </div>
+
+    <p class="mt-3 text-sm text-text-muted">{{ sortedUsers.length }} membre{{ sortedUsers.length > 1 ? "s" : "" }}</p>
+
+    <ul class="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border">
+      <li v-for="user in visibleUsers" :key="user.id">
+        <button type="button" class="flex min-h-16 w-full items-center gap-3 bg-surface px-3 py-2 text-left hover:bg-bg"
+          :aria-label="`Ouvrir la fiche de ${fullName(user)}`" @click="$emit('open-modal', user)">
+          <img v-if="user.avatar" :src="user.avatar" alt="" loading="lazy"
+            class="h-11 w-11 shrink-0 rounded-full object-cover" />
+          <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg text-text-muted">
+            <Icon name="ph:user" class="h-5 w-5" aria-hidden="true" />
+          </span>
+
+          <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-1.5">
+              <span class="truncate font-semibold capitalize">{{ fullName(user) }}</span>
+              <span v-if="user.hasFmmafLicense" class="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                :class="{ 'ring-1 ring-border-strong': (user.grade || 'blanc') === 'blanc' }"
+                :style="{ backgroundColor: gradeColor(user.grade) }" :title="`Grade ${gradeLabel(user.grade)}`"></span>
+            </span>
+            <span class="mt-0.5 flex flex-wrap gap-1">
+              <span v-for="c in chips(user)" :key="c.label" class="ui-chip" :class="c.cls">{{ c.label }}</span>
+            </span>
+          </span>
+
+          <span v-if="sortValue(user)" class="shrink-0 text-sm font-semibold text-text-muted">{{ sortValue(user) }}</span>
+          <Icon name="ph:caret-right" class="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
+        </button>
+      </li>
+      <li v-if="visibleUsers.length === 0" class="bg-surface px-3 py-6 text-center text-sm text-text-muted">
+        Aucun membre trouvé.
+      </li>
+    </ul>
+
+    <button v-if="visibleUsers.length < sortedUsers.length" type="button" class="ui-btn ui-btn-secondary mt-3 w-full"
+      @click="shown += pageSize">
+      Afficher plus ({{ sortedUsers.length - visibleUsers.length }} restant{{ sortedUsers.length - visibleUsers.length > 1 ? "s" : "" }})
+    </button>
   </div>
 </template>
 
 <script>
 import { gradeLabel, gradeColor } from "~/utils/fmmaf";
 
+const PAGE = 25;
+
+function paymentLate(u) {
+  return !u.date_end_pay || new Date(u.date_end_pay) < new Date();
+}
+
 export default {
   props: {
     users: { type: Array, required: true },
-    sortByList: { type: Array, required: true },
-    filterList: { type: Array, required: true },
-    activeColumns: { type: Array, required: true },
-    defaultColumns: { type: Array, required: true },
-    columnsNames: { type: Object, required: true },
   },
+  emits: ["open-modal"],
   data() {
     return {
       asc: true,
-      currentSortBy: null,
-      currentPage: 1,
+      currentSortBy: "name",
       filterOption: "all",
-      currentColumns: this.activeColumns,
-      pageSize: 10,
       searchQuery: "",
+      pageSize: PAGE,
+      shown: PAGE,
+      filters: [
+        { value: "all", label: "Tous" },
+        { value: "toFix", label: "À régulariser" },
+        { value: "noPay", label: "Cotisation expirée" },
+        { value: "noLicense", label: "Sans licence" },
+        { value: "sanctioned", label: "Sanctionnés" },
+        { value: "staff", label: "Admins" },
+        { value: "homme", label: "Hommes" },
+        { value: "femme", label: "Femmes" },
+      ],
+      sorts: [
+        { value: "name", label: "Nom" },
+        { value: "firstname", label: "Prénom" },
+        { value: "age", label: "Âge" },
+        { value: "weight", label: "Poids" },
+        { value: "date_end_pay", label: "Fin de cotisation" },
+      ],
     };
   },
-  methods: {
-    gradeLabel(g) {
-      return gradeLabel(g);
+  computed: {
+    // Les filtres vides n'apportent rien : on ne garde que « Tous » et le filtre actif.
+    shownFilters() {
+      return this.filters.filter(f => f.value === "all" || f.value === this.filterOption || this.countFor(f.value) > 0);
     },
-    gradeColor(g) {
-      return gradeColor(g);
-    },
-    openModal(user) {
-      this.$emit("open-modal", user);
-    },
-    updateSortOrder() {
-      this.asc = !this.asc;
-    },
-    nextPage() {
-      if (this.currentPage < this.totalPages) this.currentPage++;
-    },
-    prevPage() {
-      if (this.currentPage > 1) this.currentPage--;
-    },
-
-    // Filtre "homme/femme/dateEndPay/all"
-    filterUsers(users) {
-      switch (this.filterOption) {
-        case "homme":
-          return users.filter((user) => user.gender === true);
-        case "femme":
-          return users.filter((user) => user.gender === false);
-        case "dateEndPay":
-          return users.filter(
-            (user) => !user.date_end_pay || new Date(user.date_end_pay) < new Date()
-          );
-        default:
-          return users;
-      }
-    },
-
-    // Recherche sur prénom/nom (robuste: firstname/firstName + lastname/lastName)
-    searchUsers(users) {
-      const q = (this.searchQuery || "").toString().trim().toLowerCase();
-      if (!q) return users;
-
-      return users.filter((u) => {
-        const first = (u.firstname ?? u.firstName ?? "").toString().toLowerCase();
-        const last = (u.name ?? u.Name ?? "").toString().toLowerCase();
-        const full = `${first} ${last}`.trim();
-        return first.includes(q) || last.includes(q) || full.includes(q);
+    sortedUsers() {
+      const base = this.searchUsers(this.applyFilter(this.users, this.filterOption));
+      const key = this.currentSortBy;
+      const dir = this.asc ? 1 : -1;
+      return [...base].sort((a, b) => {
+        const va = key === "date_end_pay" ? (a[key] ? new Date(a[key]).getTime() : 0) : a[key];
+        const vb = key === "date_end_pay" ? (b[key] ? new Date(b[key]).getTime() : 0) : b[key];
+        const na = Number(va);
+        const nb = Number(vb);
+        if (va !== "" && vb !== "" && va != null && vb != null && Number.isFinite(na) && Number.isFinite(nb)) {
+          return (na - nb) * dir;
+        }
+        return (va ?? "").toString().localeCompare((vb ?? "").toString(), "fr", { sensitivity: "base" }) * dir;
       });
     },
-
-    // Couleur de ligne selon licence / paiement
-    userBgColor(user) {
-      if (user) {
-        if (!user.hasLicense && (!user.date_end_pay || new Date(user.date_end_pay) < new Date())) {
-          return "bg-error/20";
-        }
-        if (!user.hasLicense || !user.date_end_pay || new Date(user.date_end_pay) < new Date()) {
-          return "bg-warning/20";
-        }
-        if (user.hasLicense && user.date_end_pay && new Date(user.date_end_pay) >= new Date()) {
-          return ""; // Rien à signaler : garde le fond de la table (bg-surface)
-        }
-      }
-      return "";
+    visibleUsers() {
+      return this.sortedUsers.slice(0, this.shown);
     },
   },
   watch: {
-    currentSortBy(newVal) {
-      if (newVal && newVal !== "null" && !this.defaultColumns.includes(newVal)) {
-        this.currentColumns = [...this.defaultColumns, newVal];
-      } else {
-        this.currentColumns = [...this.defaultColumns];
-      }
-      this.currentPage = 1;
-    },
-    pageSize() {
-      this.currentPage = 1;
-    },
-    filterOption() {
-      this.currentPage = 1;
-    },
-    searchQuery() {
-      this.currentPage = 1;
-    },
+    filterOption() { this.shown = PAGE; },
+    searchQuery() { this.shown = PAGE; },
+    currentSortBy() { this.shown = PAGE; },
   },
-  computed: {
-    // Liste finale = filtre + recherche + tri
-    sortedUsers() {
-      let base = this.filterUsers(this.users);
-      base = this.searchUsers(base);
-
-      if (!this.currentSortBy) return base;
-
-      const key = this.currentSortBy;
-      const asc = this.asc ? 1 : -1;
-
-      return [...base].sort((a, b) => {
-        const va = a[key];
-        const vb = b[key];
-
-        const na = Number(va);
-        const nb = Number(vb);
-        const bothNumeric = Number.isFinite(na) && Number.isFinite(nb);
-        if (bothNumeric) return (na - nb) * asc;
-
-        const sa = (va ?? "").toString().toLowerCase();
-        const sb = (vb ?? "").toString().toLowerCase();
-        if (sa < sb) return -1 * asc;
-        if (sa > sb) return 1 * asc;
-        return 0;
+  methods: {
+    gradeLabel,
+    gradeColor,
+    fullName(u) {
+      return [u.firstname, u.name].filter(Boolean).join(" ") || u.email || "Sans nom";
+    },
+    applyFilter(users, f) {
+      const now = new Date();
+      switch (f) {
+        case "toFix": return users.filter(u => paymentLate(u) || !u.hasLicense);
+        case "noPay": return users.filter(paymentLate);
+        case "noLicense": return users.filter(u => !u.hasLicense);
+        case "sanctioned": return users.filter(u =>
+          (u.penalty_until && new Date(u.penalty_until) > now) || (u.blocked_until && new Date(u.blocked_until) > now));
+        case "staff": return users.filter(u => u.role === 1 || u.role === 2);
+        case "homme": return users.filter(u => u.gender === true);
+        case "femme": return users.filter(u => u.gender === false);
+        default: return users;
+      }
+    },
+    countFor(f) {
+      return this.applyFilter(this.users, f).length;
+    },
+    searchUsers(users) {
+      const norm = s => (s ?? "").toString().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const q = norm(this.searchQuery);
+      if (!q) return users;
+      return users.filter(u => {
+        const first = norm(u.firstname);
+        const last = norm(u.name);
+        return `${first} ${last}`.includes(q) || `${last} ${first}`.includes(q) || norm(u.email).includes(q);
       });
     },
-
-    paginatedUsers() {
-      const startIndex = (this.currentPage - 1) * this.pageSize;
-      const endIndex = startIndex + this.pageSize;
-      return this.sortedUsers.slice(startIndex, endIndex);
+    chips(u) {
+      const now = new Date();
+      const out = [];
+      if (u.role === 2) out.push({ label: "Super admin", cls: "bg-accent/15 text-accent" });
+      else if (u.role === 1) out.push({ label: "Admin", cls: "bg-accent/15 text-accent" });
+      if (u.blocked_until && new Date(u.blocked_until) > now) out.push({ label: "Bloqué", cls: "bg-red-600/15 text-red-700 dark:text-red-300" });
+      else if (u.penalty_until && new Date(u.penalty_until) > now) out.push({ label: "Pénalisé", cls: "bg-orange-500/15 text-orange-700 dark:text-orange-300" });
+      if (paymentLate(u)) out.push({ label: "Cotisation expirée", cls: "bg-red-600/15 text-red-700 dark:text-red-300" });
+      if (!u.hasLicense) out.push({ label: "Sans licence", cls: "bg-orange-500/15 text-orange-700 dark:text-orange-300" });
+      if (u.hasFmmafLicense && u.formation && u.formation !== "aucune") out.push({ label: u.formation, cls: "bg-bg text-text-muted" });
+      return out;
     },
-
-    totalPages() {
-      return Math.ceil(this.sortedUsers.length / this.pageSize) || 1;
+    // Valeur affichée à droite quand on trie par autre chose que le nom.
+    sortValue(u) {
+      switch (this.currentSortBy) {
+        case "age": return u.age != null && u.age !== "" ? `${u.age} ans` : "";
+        case "weight": return u.weight ? `${u.weight} kg` : "";
+        case "date_end_pay": return u.date_end_pay ? new Date(u.date_end_pay).toLocaleDateString("fr-FR") : "";
+        default: return "";
+      }
     },
   },
 };

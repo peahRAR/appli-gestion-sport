@@ -10,14 +10,14 @@
         quand on remonte dans une longue liste. `my-8 mx-auto` centre la
         boîte horizontalement sans dépendre du flex centering.
       -->
-      <div class="relative w-full p-8 my-8 mx-auto bg-surface rounded-lg shadow-lg">
+      <div class="relative w-full max-w-lg p-5 my-8 mx-auto bg-surface rounded-2xl shadow-lg">
         <button v-if="showClose" @click="closeModal"
-          class="absolute top-0 right-0 m-4 text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
+          aria-label="Fermer" class="absolute top-0 right-0 m-2 flex h-11 w-11 items-center justify-center text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2">
           <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-        <h2 v-if="title" class="text-lg font-bold mb-4 text-center uppercase">
+        <h2 v-if="title" class="text-lg font-bold mb-4 pr-10">
           {{ title }}
         </h2>
         <div class="modal-body">
@@ -41,11 +41,6 @@ export default {
   methods: {
     closeModal() {
       this.$emit("close");
-    },
-    handleBackdropClick(event) {
-      if (this.$refs.backdrop === event.target) {
-        this.$emit("close");
-      }
     },
     handleBackdropClick(event) {
       if (this.$refs.backdrop === event.target) {

@@ -1,15 +1,17 @@
 <template>
-  <div class="avatar-picker bg-surface-2 p-4 mb-4 rounded-sm flex flex-col items-center">
-    <div class="image-container">
-      <img ref="image" :src="defaultImage" class="avatar-image w-full h-full" />
+  <div class="avatar-picker flex flex-col items-center gap-2">
+    <div class="image-container bg-bg ring-2 ring-border">
+      <img ref="image" :src="defaultImage" alt="" class="avatar-image w-full h-full" />
     </div>
-    <input type="file" @change="onFileChange" class="max-w-full mb-4 mt-4" accept="image/*" />
-    <div class="range w-2/6">
-      <input v-if="isCropperInitialized" type="range" min="0.1" max="3" step="0.1" v-model="zoomLevel"
-        @input="zoomImage" class="w-full mb-4 mt-2 accent-blue-500" />
-    </div>
-    <p>{{ message }}</p>
-    <p v-if="errorMessage" class="text-red-500">{{ errorMessage }}</p>
+    <input v-if="isCropperInitialized && hasNewFile" type="range" min="0.1" max="3" step="0.1" v-model="zoomLevel"
+      aria-label="Zoom de la photo" @input="zoomImage" class="w-32 accent-blue-500" />
+    <label class="ui-btn ui-btn-secondary min-h-9 cursor-pointer px-3 text-xs">
+      <Icon name="ph:camera" aria-hidden="true" />
+      {{ defaultImage ? "Changer la photo" : "Ajouter une photo" }}
+      <input type="file" class="sr-only" accept="image/*" @change="onFileChange" />
+    </label>
+    <p v-if="message" class="text-xs text-text-muted">{{ message }}</p>
+    <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
   </div>
 </template>
 
@@ -31,6 +33,7 @@ export default {
       zoomLevel: 1,
       isCropperInitialized: false,
       croppedImageUrl: '',
+      hasNewFile: false,
     };
   },
   methods: {
@@ -60,6 +63,7 @@ export default {
       try {
         const dataUrl = await this.fileToDataUrl(file);
         this.$refs.image.src = dataUrl;
+        this.hasNewFile = true;
         this.initCropper();
       } catch (e) {
         this.errorMessage = `Impossible de lire ${file.name} — essayez un autre format (jpg, png…).`;

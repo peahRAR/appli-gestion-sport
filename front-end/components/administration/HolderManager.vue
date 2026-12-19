@@ -1,52 +1,37 @@
 <template>
     <div>
-        <h2 class="text-xl font-semibold mb-2">Gestion des {{ labelPlural }}</h2>
+        <p v-if="holders.length === 0" class="py-2 text-sm text-text-muted">
+            Aucun{{ feminine ? 'e' : '' }} {{ labelSingular.toLowerCase() }} n'a encore été attribué{{ feminine ? 'e' : '' }}.
+        </p>
 
-        <!-- Message si la table est vide -->
-        <p v-if="holders.length === 0">Aucun {{ labelSingular.toLowerCase() }} n'a encore été assigné.</p>
+        <ul v-else class="mb-3 flex flex-col gap-2">
+            <li v-for="(holder, index) in holders" :key="holder.id || `new-${index}`" class="flex items-center gap-2">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-bg font-bold"
+                    :aria-label="`${labelSingular} n°${index + 1}`">{{ index + 1 }}</span>
+                <select v-model="holder.userId" class="ui-input min-w-0 flex-1"
+                    :aria-label="`Titulaire ${labelSingular.toLowerCase()} n°${index + 1}`" @change="saveHolder(holder)">
+                    <option disabled value="">Choisir un membre…</option>
+                    <option v-for="user in sortedUsers" :value="user.id" :key="user.id">
+                        {{ user.firstname }} {{ user.name }}
+                    </option>
+                </select>
+                <button type="button" class="ui-icon-btn ui-icon-btn-danger" :aria-label="`Retirer ${labelSingular.toLowerCase()} n°${index + 1}`"
+                    @click="confirmRemove(index)">
+                    <Icon name="ph:trash" class="h-5 w-5" aria-hidden="true" />
+                </button>
+            </li>
+        </ul>
 
-        <!-- Tableau -->
-        <table v-if="holders.length > 0" class="w-full border-collapse mb-4">
-            <thead>
-                <tr>
-                    <th class="text-center">{{ labelSingular }}</th>
-                    <th class="text-center">Utilisateur</th>
-                    <th class="text-center">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(holder, index) in holders" :key="holder.id || index">
-                    <td>{{ index + 1 }}</td>
-                    <td>
-                        <select v-model="holder.userId" @change="saveHolder(holder)">
-                            <option disabled value="">Sélectionnez un utilisateur</option>
-                            <option v-for="user in users" :value="user.id" :key="user.id">
-                                {{ user.firstname }} {{ user.name }}
-                            </option>
-                        </select>
-                    </td>
-                    <td>
-                        <button @click="removeHolder(index)" aria-label="Supprimer" title="Supprimer"
-                            class="bg-red-500 text-white p-2 rounded-md hover:bg-red-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-                                <path fill="currentColor"
-                                    d="M9 3v1H4v2h16V4h-5V3zM6 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8z" />
-                            </svg>
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <!-- Bouton pour ajouter -->
-        <button @click="addHolder" class="bg-blue-500 mb-1 text-white px-4 py-1 rounded-md hover:bg-blue-600">
-            <Icon :name="iconName" />
-            Ajouter {{ addButtonArticle }} {{ labelSingular.toLowerCase() }}
+        <button type="button" class="ui-btn ui-btn-secondary w-full" @click="addHolder">
+            <Icon :name="iconName" aria-hidden="true" />
+            Ajouter {{ feminine ? 'une' : 'un' }} {{ labelSingular.toLowerCase() }}
         </button>
     </div>
 </template>
 
 <script>
+import { useToast } from '~/composables/useToast';
+
 export default {
     name: 'HolderManager',
     props: {
@@ -78,6 +63,11 @@ export default {
             type: String,
             required: true,
         },
+        // Accords : « une clé attribuée » / « un badge attribué ».
+        feminine: {
+            type: Boolean,
+            default: false,
+        },
         iconName: {
             type: String,
             default: 'material-symbols:key-outline',
@@ -89,9 +79,9 @@ export default {
         };
     },
     computed: {
-        addButtonArticle() {
-            // "une" for féminin (clé), "un" for masculin (badge) — best-effort default via vowel check
-            return /^[aeiouyAEIOUY]/.test(this.labelSingular) ? "un(e)" : "un";
+        sortedUsers() {
+            return [...this.users].sort((a, b) =>
+                `${a.firstname} ${a.name}`.localeCompare(`${b.firstname} ${b.name}`, 'fr', { sensitivity: 'base' }));
         },
     },
     methods: {
@@ -167,9 +157,18 @@ export default {
                 if (!holder.id) {
                     holder.id = saved.id;
                 }
+                useToast().show(`${this.labelSingular} enregistré${this.feminine ? 'e' : ''}.`);
             } catch (error) {
                 console.error('Erreur lors de la sauvegarde:', error);
                 alert('Une erreur est survenue lors de la sauvegarde.');
+            }
+        },
+        confirmRemove(index) {
+            const holder = this.holders[index];
+            const user = this.users.find(u => u.id === holder.userId);
+            const who = user ? ` (${user.firstname} ${user.name})` : '';
+            if (!holder.id || window.confirm(`Retirer ${this.feminine ? 'la' : 'le'} ${this.labelSingular.toLowerCase()} n°${index + 1}${who} ?`)) {
+                this.removeHolder(index);
             }
         },
         async removeHolder(index) {
@@ -208,21 +207,3 @@ export default {
     },
 };
 </script>
-
-<style scoped>
-@reference "../../assets/main.css";
-
-th,
-td {
-    @apply border text-center border-solid border-border p-2 sm:p-3;
-}
-
-th {
-    @apply bg-surface-2;
-}
-
-select {
-    width: 100%;
-    padding: 8px;
-}
-</style>

@@ -1,18 +1,16 @@
 <template>
   <section class="text-text">
-    <h2 class="mb-1 text-xl font-semibold">Journal des avertissements</h2>
-    <p class="mb-3 text-sm text-text-muted">Tout ce que l'algorithme a décidé, du plus récent au plus ancien.</p>
 
     <!-- Filtres par type -->
-    <div class="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filtrer le journal">
+    <div class="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Filtrer le journal">
       <button
         v-for="f in filters"
         :key="f.value"
         type="button"
         role="tab"
         :aria-selected="type === f.value"
-        class="min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium"
-        :class="type === f.value ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface-2'"
+        class="min-h-9 rounded-full border px-3 text-sm font-semibold"
+        :class="type === f.value ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface'"
         @click="setType(f.value)"
       >
         {{ f.label }}
@@ -25,10 +23,12 @@
     </p>
 
     <ol class="space-y-2">
-      <li v-for="e in entries" :key="e.id" class="rounded-lg border border-border bg-surface-2 p-3">
+      <li v-for="e in entries" :key="e.id" class="rounded-xl border border-border bg-surface p-3">
         <p class="text-xs text-text-muted">{{ formatDayTime(e.createdAt) }}</p>
         <p class="mt-1 text-sm">
-          <span aria-hidden="true">{{ e.type === "penalty_end" ? "✅" : "❌" }}</span>
+          <Icon :name="e.type === 'penalty_end' ? 'ph:check-circle-fill' : 'ph:warning-circle-fill'"
+            class="mr-0.5 inline h-4 w-4 align-[-2px]" :class="e.type === 'penalty_end' ? 'text-green-600' : 'text-orange-600'"
+            aria-hidden="true" />
           <strong class="capitalize">{{ fullName(e.user) }}</strong>
           <template v-if="e.type === 'late_cancel'">
             s'est désinscrit{{ e.details?.hoursBefore != null ? ` ${formatHours(e.details.hoursBefore)} avant` : "" }}
@@ -50,7 +50,7 @@
     <button
       v-if="nextBefore"
       type="button"
-      class="mt-3 min-h-11 w-full rounded-md border border-border bg-surface-2 font-medium disabled:opacity-50"
+      class="ui-btn ui-btn-secondary mt-3 w-full"
       :disabled="loading"
       @click="load(false)"
     >

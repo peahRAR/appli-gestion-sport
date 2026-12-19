@@ -1,79 +1,77 @@
 <template>
   <div>
     <TheSkeleton v-if="loading" />
-    <div v-else>
-      <div class="container mx-auto py-8">
-        <div class="flex items-center justify-between gap-4 flex-wrap ml-2 mb-4">
-          <h1 class="text-3xl font-semibold">
-            Administration
-          </h1>
-          <StandaloneRefreshButton @refresh="refreshAll" />
-        </div>
-        <!-- Onglets : une section à la fois, pensé pour le mobile -->
-        <nav class="mb-4 px-2 py-2" aria-label="Sections de l'administration">
-          <div class="flex flex-wrap gap-2" role="tablist">
-            <button v-for="t in adminTabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id"
-              class="relative min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
-              :class="tab === t.id ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text'"
-              @click="setTab(t.id)">
-              {{ t.label }}
-              <span v-if="t.count" class="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs text-white">{{ t.count }}</span>
-            </button>
-          </div>
-        </nav>
+    <div v-else class="mx-auto max-w-2xl px-3 py-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold">Administration</h1>
+        <StandaloneRefreshButton @refresh="refreshAll" />
+      </div>
 
-        <div v-show="tab === 'members'">
-        <!-- Comptes en attente d'activation (isActive = false) -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
-          <BulkSelectableUserList ref="pendingList" title="Comptes en attente d'activation"
+      <!-- Onglets : une section à la fois, sur plusieurs lignes plutôt qu'un défilement horizontal -->
+      <nav class="mb-5" aria-label="Sections de l'administration">
+        <div class="flex flex-wrap gap-2" role="tablist">
+          <button v-for="t in adminTabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id"
+            class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
+            :class="tab === t.id ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface text-text'"
+            @click="setTab(t.id)">
+            <Icon :name="t.icon" class="h-4 w-4" aria-hidden="true" />
+            {{ t.label }}
+            <span v-if="t.count" class="rounded-full bg-red-600 px-1.5 py-0.5 text-xs leading-none text-white">{{ t.count }}</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- MEMBRES -->
+      <div v-show="tab === 'members'" class="flex flex-col gap-4">
+        <AdminSection v-if="filterUsers(false).length" title="Comptes à activer" icon="ph:user-plus"
+          :count="filterUsers(false).length" subtitle="Nouvelles inscriptions en attente de validation.">
+          <BulkSelectableUserList ref="pendingList" title="Comptes à activer"
             empty-text="Aucun compte en attente d'activation." reactivate-label="Activer"
             :users="filterUsers(false)" :can-delete="getUserRole() === 2" :busy="bulkBusy"
             @selection-start="clearOtherSelection('pendingList')"
             @reactivate="reactivateUser" @delete="deleteUser"
             @bulk-reactivate="bulkActivate" @bulk-delete="bulkDelete" />
-        </div>
-        <!-- USERS List -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2" style="overflow-x: auto">
-          <UserList :key="usersKey" :users="preprocessUsers(filterUsers(true))" :sortByList :filterList :activeColumns
-            :defaultColumns :columnsNames @update:users="updateUsers" @open-modal="openModal" />
-        </div>
-        </div>
+        </AdminSection>
+        <AdminSection title="Membres" icon="ph:users-three" :count="filterUsers(true).length">
+          <UserList :key="usersKey" :users="preprocessUsers(filterUsers(true))" @open-modal="openModal" />
+        </AdminSection>
+      </div>
 
-        <div v-show="tab === 'courses'">
-        <!-- Creer un cour  -->
-        <div class="bg-surface mx-2 rounded-sm p-2">
-          <create-course-form @create="createCourse" />
-        </div>
-
-        <!-- Liste des cours -->
-        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
-          <event-list :events="events" @edit-event="editEvent" :base-url="getUrl()" @delete-event="deleteEvent" />
-        </div>
-
-        <!-- Ajouté une alerte -->
-        <div class="bg-surface mx-2 rounded-sm p-2 mb-10">
-          <add-alert-form @new-alert="submitAlert" />
-        </div>
-        <!-- Liste des alertes -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2 overflow-x-hidden">
+      <!-- COURS & ALERTES -->
+      <div v-show="tab === 'courses'" class="flex flex-col gap-4">
+        <AdminSection ref="newCourseSection" title="Nouveau cours" icon="ph:calendar-plus" collapsible
+          subtitle="Visible tout de suite, masqué ou programmé.">
+          <CreateCourseForm ref="courseForm" :busy="courseBusy" @create="createCourse" />
+        </AdminSection>
+        <AdminSection title="Cours à venir" icon="ph:calendar-check" :count="events.length">
+          <EventList :events="events" :base-url="getUrl()" @edit-event="editEvent" @delete-event="deleteEvent"
+            @duplicate-event="duplicateEvent" />
+        </AdminSection>
+        <AdminSection title="Nouvelle alerte" icon="ph:megaphone" collapsible
+          subtitle="Message affiché en haut de l'app jusqu'à une date.">
+          <AddAlertForm @new-alert="submitAlert" />
+        </AdminSection>
+        <AdminSection title="Alertes en cours" icon="ph:bell-ringing" :count="alerts.length">
           <AlertList :alerts="alerts" @delete-alert="deleteAlert" />
-        </div>
-        </div>
+        </AdminSection>
+      </div>
 
-        <div v-show="tab === 'discipline'">
-        <!-- Système d'avertissements : sanctions en cours + journal -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+      <!-- AVERTISSEMENTS -->
+      <div v-show="tab === 'discipline'" class="flex flex-col gap-4">
+        <AdminSection title="Sanctions en cours" icon="ph:shield-warning">
           <SanctionedList ref="sanctioned" :base-url="getUrl()" />
-        </div>
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
+        </AdminSection>
+        <AdminSection title="Journal des avertissements" icon="ph:list-bullets"
+          subtitle="Tout ce que l'algorithme a décidé, du plus récent au plus ancien.">
           <DisciplineLog ref="disciplineLog" :base-url="getUrl()" />
-        </div>
-        </div>
+        </AdminSection>
+      </div>
 
-        <div v-show="tab === 'inactive'">
-        <!-- Comptes désactivés automatiquement pour inactivité (distinct de la liste ci-dessus) -->
-        <div class="mb-8 bg-surface mx-2 rounded-sm p-2">
-          <BulkSelectableUserList ref="inactivityList" title="Comptes désactivés pour inactivité"
+      <!-- INACTIFS -->
+      <div v-show="tab === 'inactive'" class="flex flex-col gap-4">
+        <AdminSection title="Désactivés pour inactivité" icon="ph:moon" :count="inactivityDeactivatedUsers.length"
+          subtitle="Comptes sans connexion depuis plusieurs mois.">
+          <BulkSelectableUserList ref="inactivityList" title="Inactifs"
             empty-text="Aucun compte désactivé pour inactivité." reactivate-label="Réactiver"
             :users="inactivityDeactivatedUsers" :can-delete="getUserRole() === 2" :busy="bulkBusy"
             @selection-start="clearOtherSelection('inactivityList')"
@@ -84,33 +82,26 @@
               · Désactivé le {{ user.deactivated_at ? formatDate(user.deactivated_at) : "—" }}
             </template>
           </BulkSelectableUserList>
-        </div>
-        </div>
+        </AdminSection>
+      </div>
 
-        <div v-show="tab === 'club'">
-        <!-- Liste des clefs -->
-        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
+      <!-- CLUB -->
+      <div v-show="tab === 'club'" class="flex flex-col gap-4">
+        <AdminSection title="Clés" icon="ph:key">
           <HolderManager :users="users" :baseUrl="getUrl()" endpoint="/keys" number-field="keyNumber"
-            label-singular="Clé" label-plural="Clés" icon-name="material-symbols:key-outline" />
-        </div>
-
-        <!-- Liste des badges -->
-        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
+            label-singular="Clé" label-plural="Clés" feminine icon-name="ph:key" />
+        </AdminSection>
+        <AdminSection title="Badges" icon="ph:identification-badge">
           <HolderManager :users="users" :baseUrl="getUrl()" endpoint="/badges" number-field="badgeNumber"
-            label-singular="Badge" label-plural="Badges" icon-name="material-symbols:badge-outline" />
-        </div>
-
-        <!-- Gestion des fédérations -->
-        <div class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
-          <federation-manager :baseUrl="getUrl()" />
-        </div>
-
-        <!-- Purge de fin de saison (Super Admin uniquement) -->
-        <div v-if="getUserRole() === 2" class="mt-8 bg-surface mx-2 rounded-sm p-2 overflow-x-auto">
+            label-singular="Badge" label-plural="Badges" icon-name="ph:identification-badge" />
+        </AdminSection>
+        <AdminSection title="Fédérations" icon="ph:flag">
+          <FederationManager :baseUrl="getUrl()" />
+        </AdminSection>
+        <AdminSection v-if="getUserRole() === 2" title="Purge de fin de saison" icon="ph:warning-octagon" tone="danger"
+          subtitle="Super Admin uniquement." collapsible>
           <PurgeSection :baseUrl="getUrl()" />
-        </div>
-
-        </div>
+        </AdminSection>
       </div>
 
       <EditUserModal :isOpen="showModalSelectedUser" :user="selectedUser" :baseUrl="getUrl()"
@@ -118,15 +109,13 @@
         @close="closeModalUser" @update-user="updateUser" @delete-user="deleteUser" @change-role="changeUserRole" @user-patched="onUserPatched"
         @licenses-saved="onLicensesSaved" />
 
-      <!-- Modal For Editing Event -->
       <EditEventModal :isOpen="showModal" :event="editedEvent" @close="closeModal" @save-changes="saveChanges" />
-
-      <TheModal :isOpen="showErrorModal" title="Message" @close="closeErrorModal">{{ this.errorMessage }}</TheModal>
     </div>
   </div>
 </template>
 <script>
 import { formatDate, calculateAge } from "~/composables/useDateFormat";
+import { useToast } from "~/composables/useToast";
 
 export default {
   data() {
@@ -142,8 +131,7 @@ export default {
       sortOrder: null, // handleSort Order
       showModalSelectedUser: false, // Show or close Selected User
       loading: true,
-      showErrorModal: false,
-      errorMessage: null,
+      courseBusy: false,
       selectedUserLicenses: [],
       licensesLoading: false,
       licensesError: '',
@@ -152,22 +140,6 @@ export default {
       inactivityDeactivatedUsers: [],
       bulkBusy: false,
       tab: "members",
-      sortByList: [
-        { cat: "Nom", value: "name" },
-        { cat: "Prénom", value: "firstname" },
-        { cat: "Age", value: "age" },
-        { cat: "Poids", value: "weight" },
-
-      ],
-      filterList: [
-        { filter: "Filtrer par ...", value: "all" },
-        { filter: "Hommes", value: "homme" },
-        { filter: "Femmes", value: "femme" },
-        { filter: "Date de fin de paiement", value: "dateEndPay" },
-      ],
-      activeColumns: ["name", "firstname"],
-      defaultColumns: ["name", "firstname"],
-      columnsNames: { name: "Nom", firstname: "Prénom", age: "Âge", weight: "Poids" },
     };
   },
   async mounted() {
@@ -191,23 +163,12 @@ export default {
   computed: {
     adminTabs() {
       return [
-        { id: "members", label: "Membres", count: this.filterUsers(false).length },
-        { id: "courses", label: "Cours & alertes" },
-        { id: "discipline", label: "Avertissements" },
-        { id: "inactive", label: "Inactifs", count: this.inactivityDeactivatedUsers.length },
-        { id: "club", label: "Clés, badges & saison" },
+        { id: "members", label: "Membres", icon: "ph:users-three", count: this.filterUsers(false).length },
+        { id: "courses", label: "Cours", icon: "ph:calendar-blank" },
+        { id: "discipline", label: "Avertissements", icon: "ph:shield-warning" },
+        { id: "inactive", label: "Inactifs", icon: "ph:moon", count: this.inactivityDeactivatedUsers.length },
+        { id: "club", label: "Club", icon: "ph:key" },
       ];
-    },
-    // Duration In Hours from minutes
-    durationInHours: {
-      get() {
-        // Return The value of duration /60
-        return this.newCourse.duration / 60;
-      },
-      set(value) {
-        // Update newCourse.duration value * 60
-        this.newCourse.duration = value * 60;
-      },
     },
   },
   methods: {
@@ -309,37 +270,42 @@ export default {
     }
     ,
     async createCourse(newCourseData) {
+      this.courseBusy = true;
       try {
-        newCourseData.places = newCourseData.totalPlaces;
-        const url = this.getUrl();
-        const token = localStorage.getItem("accessToken");
-        // Request Post for create new Event
-        const response = await fetch(`${url}/events`, {
+        const res = await fetch(`${this.getUrl()}/events`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
           },
           body: JSON.stringify(newCourseData),
         });
-
-        // Check if the request return status 200 (OK)
-        if (response.ok) {
-          // Afficher un message de succès
-          this.openErrorModal();
-          this.errorMessage = "Le cours a été créé avec succès!";
-          // Rafraîchir la liste des événements
-          this.loadEvents();
-        } else {
-          // En cas d'erreur
-          this.openErrorModal();
-          this.errorMessage = "Erreur lors de la création du cours";
+        if (!res.ok) {
+          this.notify(await this.serverMessage(res, "Erreur lors de la création du cours."), "error");
+          return;
         }
+        const created = await res.json().catch(() => ({}));
+        this.notify(created.isVisible === false
+          ? (created.publishAt ? "Cours créé : il sera publié automatiquement." : "Cours créé (masqué).")
+          : "Cours créé et publié.");
+        this.$refs.courseForm?.reset();
+        this.$refs.newCourseSection?.close();
+        await this.loadEvents();
       } catch (error) {
-        // En cas d'erreur
-        this.openErrorModal();
-        this.errorMessage = "Erreur lors de la création du cours: " + error;
+        console.error(error);
+        this.notify("Erreur réseau lors de la création du cours.", "error");
+      } finally {
+        this.courseBusy = false;
       }
+    },
+    // Pré-remplit « Nouveau cours » avec ce cours, une semaine plus tard.
+    duplicateEvent(event) {
+      this.$refs.courseForm?.prefillFrom(event);
+      this.$refs.newCourseSection?.open();
+      this.$nextTick(() => {
+        this.$refs.newCourseSection?.$el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      this.notify("Formulaire pré-rempli pour la semaine suivante : vérifie et crée.", "info");
     },
     async loadAllUsers() {
       try {
@@ -499,39 +465,26 @@ export default {
         this.selectedUser = { ...this.selectedUser, ...updated };
         this.users = this.users.map(u => (u.id === this.selectedUser.id ? { ...u, ...updated } : u));
 
-        this.openErrorModal();
-        this.errorMessage = "Mise à jour réussie";
+        this.notify("Mise à jour réussie");
         this.closeModalUser(); // ✅ c'était closeModal() (la modale d'event)
       } catch (error) {
         console.error(error);
-        this.openErrorModal();
-        this.errorMessage = "Erreur lors de la mise à jour de l'utilisateur";
+        this.notify("Erreur lors de la mise à jour de l'utilisateur");
       }
     },
     // Method for activate user is not yet
     async reactivateUser(user) {
       try {
-        const token = localStorage.getItem("accessToken");
-        const userId = user.id;
-        const url = this.getUrl();
-        // Patch Request at the api
-        const response = await fetch(`${url}/admin/${userId}`, {
+        const res = await fetch(`${this.getUrl()}/admin/${user.id}`, {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${localStorage.getItem("accessToken")}` },
         });
-
-        // Check the response and showw error message if it's not ok
-        this.openErrorModal();
-        (this.errorMessage = "Utilisateur activé avec succès"), response;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        this.notify("Compte activé.");
         await this.loadAllUsers();
       } catch (error) {
-        this.openErrorModal();
-        (this.errorMessage = "Erreur lors de la réactivation de l'utilisateur"),
-          error;
-        // Show error message
+        console.error(error);
+        this.notify("Erreur lors de l'activation du compte.", "error");
       }
     },
     async deleteUser(user) {
@@ -550,14 +503,12 @@ export default {
 
         // Si la réponse est réussie, supprimez l'utilisateur de la liste inactiveUsers
         if (response.ok) {
-          this.openErrorModal();
-          this.errorMessage = "L'utilisateur a été supprimé !";
+          this.notify("L'utilisateur a été supprimé !");
           this.closeModalUser();
           this.loadAllUsers();
           this.loadInactivityDeactivatedUsers();
         } else {
-          this.openErrorModal();
-          this.errorMessage = "Erreur lors de la suppression de l'utilisateur";
+          this.notify("Erreur lors de la suppression de l'utilisateur");
         }
       } catch (error) {
         // En cas d'erreur, afficher un message d'erreur ou gérer l'erreur en conséquence
@@ -586,9 +537,19 @@ export default {
         if (r !== activeRef) this.$refs[r]?.clearSelection();
       }
     },
+    // Petit message en bas de l'écran (au lieu d'une fenêtre à fermer).
+    notify(message, tone) {
+      const t = tone || (/erreur|impossible|échou|permission|invalide/i.test(message) ? "error" : "success");
+      useToast().show(message, t, t === "error" ? 5000 : 3000);
+    },
     showResult(message) {
-      this.openErrorModal();
-      this.errorMessage = message;
+      this.notify(message);
+    },
+    // Message d'erreur renvoyé par le serveur, sinon un texte par défaut.
+    async serverMessage(res, fallback) {
+      const body = await res.json().catch(() => null);
+      const msg = Array.isArray(body?.message) ? body.message.join(" ") : body?.message;
+      return msg || fallback;
     },
     // Les endpoints d'activation sont unitaires (un email par compte) : on les
     // enchaîne un par un pour ne pas saturer le serveur d'emails.
@@ -688,13 +649,11 @@ export default {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        this.openErrorModal();
-        this.errorMessage = "Compte réactivé avec succès";
+        this.notify("Compte réactivé avec succès");
         await this.loadInactivityDeactivatedUsers();
         await this.loadAllUsers();
       } catch (error) {
-        this.openErrorModal();
-        this.errorMessage = "Erreur lors de la réactivation du compte";
+        this.notify("Erreur lors de la réactivation du compte");
       }
     },
     // Extract the user role from the token in localStorage
@@ -741,8 +700,7 @@ export default {
                 const text = await response.text();
                 responseData = text ? JSON.parse(text) : {};
 
-                this.openErrorModal();
-                this.errorMessage = "Le rôle de l'utilisateur a été modifié avec succès";
+                this.notify("Le rôle de l'utilisateur a été modifié avec succès");
                 this.loadAllUsers(); // Corrected typo from loadAllUSers to loadAllUsers
                 this.closeModalUser(); // Corrected typo from closeModal to closeModalUser
               } else {
@@ -751,12 +709,10 @@ export default {
                 responseData = text ? JSON.parse(text) : {};
 
                 console.error("Erreur lors de la réponse de l'API :", responseData); // Log response data on error
-                this.openErrorModal();
-                this.errorMessage = "Erreur lors de la modification du rôle de l'utilisateur";
+                this.notify("Erreur lors de la modification du rôle de l'utilisateur");
               }
             } else {
-              this.openErrorModal();
-              this.errorMessage = "Vous n'avez pas les permissions nécessaires pour effectuer cette action";
+              this.notify("Vous n'avez pas les permissions nécessaires pour effectuer cette action");
             }
           } else {
             throw new Error("Token JWT invalide");
@@ -766,8 +722,7 @@ export default {
         }
       } catch (error) {
         console.error("Erreur :", error); // Log the error
-        this.openErrorModal();
-        this.errorMessage = "Erreur lors de la modification du rôle de l'utilisateur ";
+        this.notify("Erreur lors de la modification du rôle de l'utilisateur ");
       }
     },
 
@@ -787,16 +742,12 @@ export default {
         if (response.ok) {
           this.loadEvents();
 
-          this.openErrorModal();
-          this.errorMessage = "L'événement a été supprimé avec succès!";
+          this.notify("L'événement a été supprimé avec succès!");
         } else {
-          this.openErrorModal();
-          this.errorMessage = "Erreur lors de la suppression de l'événement";
+          this.notify("Erreur lors de la suppression de l'événement");
         }
       } catch (error) {
-        this.openErrorModal();
-        (this.errorMessage = "Erreur lors de la suppression de l'événement:"),
-          error;
+        this.notify("Erreur lors de la suppression de l'événement:");
       }
     },
     // Close the modal Event Modify
@@ -813,80 +764,47 @@ export default {
     },
     // Update Event
     async saveChanges(eventId, updatedEvent) {
-      const token = localStorage.getItem("accessToken");
-      const url = this.getUrl();
       try {
-        if (eventId && typeof eventId === "number" && !isNaN(eventId)) {
-          const response = await fetch(`${url}/events/${eventId}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(updatedEvent),
-          });
-
-          if (response.ok) {
-            this.openErrorModal();
-            this.errorMessage = "Événement modifié avec succès";
-            //refresh the evnts list
-            this.loadEvents();
-          } else {
-            this.openErrorModal();
-            this.errorMessage = "Erreur lors de la modification de l'événement";
-          }
-        } else {
-          this.openErrorModal();
-          (this.errorMessage = "Identifiant d'événement non valide :"), eventId;
+        const res = await fetch(`${this.getUrl()}/events/${eventId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+          },
+          body: JSON.stringify(updatedEvent),
+        });
+        if (!res.ok) {
+          // La modale reste ouverte : rien n'est perdu.
+          this.notify(await this.serverMessage(res, "Erreur lors de la modification du cours."), "error");
+          return;
         }
-      } catch (error) {
-        this.openErrorModal();
-        (this.errorMessage = "Erreur lors de la modification de l'événement :"),
-          error;
-      } finally {
+        this.notify("Cours modifié.");
         this.closeModal();
         await this.loadEvents();
+      } catch (error) {
+        console.error(error);
+        this.notify("Erreur réseau lors de la modification du cours.", "error");
       }
-    },
-    openErrorModal() {
-      this.showErrorModal = true;
-    },
-    //  Close Modal Password change
-    closeErrorModal() {
-      this.showErrorModal = false;
-
-      this.errorMessage = "";
     },
     updateUsers(sortedUsers) {
       this.users = sortedUsers;
     },
     async submitAlert(newAlertData) {
       try {
-        const token = localStorage.getItem("accessToken");
-        const url = this.getUrl();
-        // Envoyer les données au backend pour créer une nouvelle alerte
-        const response = await fetch(`${url}/alerts`, {
+        const res = await fetch(`${this.getUrl()}/alerts`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
           },
-          body: JSON.stringify(newAlertData), // Utiliser les données reçues de l'événement
+          body: JSON.stringify(newAlertData),
         });
-
-        if (!response.ok) {
-          this.openErrorModal();
-          this.errorMessage = "Erreur lors de la création de l'alerte";
-        }
-
-        // Afficher un message de succès
-        this.openErrorModal();
-        this.errorMessage = "L'alerte a été ajoutée !";
-
-        // Mettre à jour les alertes après l'ajout d'une nouvelle alerte
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        this.notify("Alerte publiée.");
         this.fetchAlerts();
       } catch (error) {
         console.error("Error adding alert:", error);
+        this.notify("Erreur lors de la création de l'alerte.", "error");
       }
     },
     async fetchAlerts() {
@@ -915,34 +833,16 @@ export default {
     },
     async deleteAlert(alertId) {
       try {
-        const token = localStorage.getItem("accessToken");
-        const url = this.getUrl();
-
-        const response = await fetch(`${url}/alerts/${alertId}`, {
+        const res = await fetch(`${this.getUrl()}/alerts/${alertId}`, {
           method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${localStorage.getItem("accessToken")}` },
         });
-
-        if (!response.ok) {
-          this.openErrorModal();
-          this.errorMessage =
-            "Une erreur s'est produite lors de la supression de l'alerte";
-        }
-
-        // Si la suppression réussit, vous pouvez mettre à jour vos données ou afficher un message de succès
-        this.openErrorModal();
-        this.errorMessage = "L'alerte à été suprimée avec succés !";
-
-        // Mettre à jour les données, par exemple :
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        this.notify("Alerte supprimée.");
         this.fetchAlerts();
       } catch (error) {
-        console.error(
-          "Erreur lors de la suppression de l'alerte :",
-          error.message
-        );
+        console.error("Erreur lors de la suppression de l'alerte :", error);
+        this.notify("Erreur lors de la suppression de l'alerte.", "error");
       }
     },
   },

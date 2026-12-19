@@ -1,19 +1,16 @@
 <template>
   <div v-if="isSuperAdmin">
-    <h2 class="text-xl font-semibold mb-2 text-red-600">Purge de fin de saison</h2>
     <p class="text-sm text-text-muted mb-4">
-      Action réservée au Super Admin. Vide définitivement le numéro de licence ou les dates de
+      Vide définitivement le numéro de licence ou les dates de
       paiement de <strong>tous les adhérents</strong>. Les comptes et le reste de leurs informations
       ne sont pas touchés.
     </p>
-    <div class="flex flex-wrap gap-3">
-      <button @click="openConfirm('licenses')"
-        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md">
-        Purger toutes les licences
+    <div class="flex flex-col gap-2">
+      <button type="button" class="ui-btn ui-btn-secondary border-red-600/40 text-red-600 dark:text-red-400" @click="openConfirm('licenses')">
+        <Icon name="ph:identification-card" aria-hidden="true" /> Purger toutes les licences
       </button>
-      <button @click="openConfirm('payments')"
-        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md">
-        Purger tous les paiements
+      <button type="button" class="ui-btn ui-btn-secondary border-red-600/40 text-red-600 dark:text-red-400" @click="openConfirm('payments')">
+        <Icon name="ph:currency-eur" aria-hidden="true" /> Purger tous les paiements
       </button>
     </div>
 
@@ -27,18 +24,13 @@
         <p class="text-center text-sm">
           Tapez <strong>PURGER</strong> pour confirmer.
         </p>
-        <input v-model="confirmationInput" type="text"
-          class="border border-border bg-surface rounded-sm px-3 py-2 text-center"
-          placeholder="PURGER" />
-        <div class="flex gap-3">
-          <button @click="confirmPurge" :disabled="confirmationInput !== 'PURGER' || isPurging"
-            class="px-4 py-2 rounded-lg text-white font-semibold"
-            :class="confirmationInput === 'PURGER' && !isPurging ? 'bg-red-600 hover:bg-red-700' : 'bg-red-300 cursor-not-allowed'">
-            {{ isPurging ? 'Purge en cours…' : 'Confirmer la purge' }}
-          </button>
-          <button @click="cancel"
-            class="px-4 py-2 rounded-lg bg-surface-2 hover:opacity-80 text-text font-semibold">
-            Annuler
+        <input v-model="confirmationInput" type="text" autocapitalize="characters" aria-label="Confirmation"
+          class="ui-input text-center" placeholder="PURGER" />
+        <div class="flex w-full gap-2">
+          <button type="button" class="ui-btn ui-btn-secondary flex-1" @click="cancel">Annuler</button>
+          <button type="button" class="ui-btn ui-btn-danger flex-1" :disabled="confirmationInput !== 'PURGER' || isPurging"
+            @click="confirmPurge">
+            {{ isPurging ? 'Purge en cours…' : 'Purger' }}
           </button>
         </div>
       </div>
@@ -47,6 +39,8 @@
 </template>
 
 <script>
+import { useToast } from '~/composables/useToast';
+
 export default {
   name: 'PurgeSection',
   props: {
@@ -104,10 +98,10 @@ export default {
           throw new Error(`Erreur ${response.status}`);
         }
         const result = await response.json();
-        alert(`Purge effectuée : ${result.affectedCount} enregistrement(s) vidé(s).`);
+        useToast().show(`Purge effectuée : ${result.affectedCount} enregistrement(s) vidé(s).`, 'success', 5000);
       } catch (error) {
         console.error('Erreur lors de la purge:', error);
-        alert("Une erreur est survenue pendant la purge.");
+        useToast().show("Une erreur est survenue pendant la purge.", 'error', 5000);
       } finally {
         this.isPurging = false;
         this.pendingAction = null;

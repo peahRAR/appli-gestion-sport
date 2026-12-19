@@ -1,70 +1,34 @@
 <template>
-  <div>
-    <h2 class="text-xl font-semibold mb-2">Ajouter une alerte</h2>
-    <form @submit.prevent="submitAlert" class="flex flex-col space-y-4">
-      <!-- Titre -->
-      <div class="flex flex-col">
-        <label for="titre" class="font-semibold">Titre :</label>
-        <input
-          type="text"
-          v-model="newAlert.titre"
-          id="titre"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-          required
-        />
-      </div>
-      <!-- Contenu -->
-      <div class="flex flex-col">
-        <label for="contenu" class="font-semibold">Contenu :</label>
-        <textarea
-          v-model="newAlert.contenu"
-          id="contenu"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-          required
-        ></textarea>
-      </div>
-      <!-- Date de fin -->
-      <div class="flex flex-col">
-        <label for="dateFin" class="font-semibold"
-          >Date de fin de validité :</label
-        >
-        <input
-          type="date"
-          v-model="newAlert.dateFin"
-          id="dateFin"
-          class="border border-border bg-surface-2 px-4 py-2 rounded-md"
-          required
-        />
-      </div>
-      <!-- Bouton de soumission  -->
-      <button
-        type="submit"
-        class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600"
-      >
-        Ajouter l'alerte
-      </button>
-    </form>
-  </div>
+  <form class="flex flex-col gap-4" @submit.prevent="submitAlert">
+    <div>
+      <label for="alert-title" class="ui-label">Titre</label>
+      <input id="alert-title" v-model.trim="newAlert.titre" type="text" required class="ui-input" />
+    </div>
+    <div>
+      <label for="alert-content" class="ui-label">Message</label>
+      <textarea id="alert-content" v-model="newAlert.contenu" rows="3" required class="ui-input"></textarea>
+    </div>
+    <div>
+      <label for="alert-end" class="ui-label">Affichée jusqu'au</label>
+      <input id="alert-end" v-model="newAlert.dateFin" type="date" required class="ui-input" />
+    </div>
+    <button type="submit" class="ui-btn ui-btn-primary w-full">
+      <Icon name="ph:megaphone" aria-hidden="true" />
+      Publier l'alerte
+    </button>
+  </form>
 </template>
 
 <script>
 export default {
+  emits: ["new-alert"],
   data() {
-    return {
-      newAlert: {
-        titre: "",
-        contenu: "",
-        dateFin: "",
-      },
-    };
+    return { newAlert: { titre: "", contenu: "", dateFin: "" } };
   },
   methods: {
     submitAlert() {
-      // Émettre un événement vers le parent avec les informations de la nouvelle alerte
-      this.$emit("new-alert", this.newAlert);
-      this.newAlert.titre = "";
-      this.newAlert.contenu = "";
-      this.newAlert.dateFin = "";
+      this.$emit("new-alert", { ...this.newAlert });
+      this.newAlert = { titre: "", contenu: "", dateFin: "" };
     },
   },
 };

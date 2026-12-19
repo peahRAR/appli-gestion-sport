@@ -1,37 +1,35 @@
 <template>
   <div>
     <div class="flex items-center justify-between">
-      <h3 class="text-sm font-semibold text-white">Licences</h3>
-      <span v-if="federationsLoading" class="text-xs text-white/80">Chargement…</span>
+      <h3 class="text-xs font-bold uppercase tracking-wider text-text-muted">Licences</h3>
+      <span v-if="federationsLoading" class="text-xs text-text-muted">Chargement…</span>
     </div>
 
-    <p v-if="loadError" class="mt-2 text-sm text-red-300">{{ loadError }}</p>
+    <p v-if="loadError" class="mt-2 text-sm text-red-600">{{ loadError }}</p>
 
-    <div v-if="!federationsLoading" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div v-if="!federationsLoading" class="mt-3 grid grid-cols-2 gap-3">
       <div
         v-for="fed in federationsForDisplay"
         :key="fed.id"
-        class="rounded-xl border border-white/40 bg-white/10 p-3"
       >
-        <div class="text-xs font-semibold text-white/80 uppercase tracking-wide">
-          {{ fed.code }}
-        </div>
+        <label :for="`license-${fed.code}`" class="ui-label font-mono">{{ fed.code }}</label>
         <input
+          :id="`license-${fed.code}`"
           v-model="licenseMap[fed.code].number"
           @input="markTouched(fed.code)"
           type="text"
           placeholder="Non renseigné"
-          class="mt-1 w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60"
+          class="ui-input"
         />
       </div>
     </div>
 
-    <p v-if="saveError" class="mt-2 text-sm text-red-300">{{ saveError }}</p>
+    <p v-if="saveError" class="mt-2 text-sm text-red-600">{{ saveError }}</p>
 
     <button
       @click="save"
       :disabled="saving || federationsLoading"
-      class="mt-3 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white text-sm"
+      class="ui-btn ui-btn-secondary mt-3 w-full"
     >
       {{ saving ? 'Enregistrement…' : 'Enregistrer les licences' }}
     </button>

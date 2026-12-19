@@ -1,283 +1,173 @@
 <template>
     <TheModal :isOpen="isOpen" :title="null" :showClose="true" @close="close">
-        <div
-            class="overflow-hidden rounded-2xl bg-linear-to-r from-blue-700 via-purple-700 to-indigo-500 shadow-xs ring-1 ring-slate-200">
-            <div class="grid grid-cols-1 md:grid-cols-3">
-                <!-- Col gauche: Avatar + nom -->
-                <div class="relative p-6 md:p-8 flex flex-col items-center justify-center">
-                    <Avatar :src="user?.avatar" :gender="localUser.gender === true" />
-                    <UploadAvatar
-                        :key="user?.id"
-                        :user-avatar="user?.avatar"
-                        @avatarSaved="onAvatarSaved"
-                        message="Photo de profil (tout format image)"
-                    />
-                    <h2 class="mt-4 text-xl font-semibold text-white text-center flex items-center justify-center gap-1.5">
-                        <template v-if="isAdmin">
-                            <UserNameWithGrade :user="headerUser" />
-                        </template>
-                        <template v-else>
-                            <UserNameWithGrade :user="user" />
-                        </template>
-                    </h2>
-                    <p class="mt-1 text-sm text-white text-center">
-                        {{ user?.email || "Non Renseigné" }}
-                    </p>
-                </div>
+        <div class="flex flex-col gap-5">
+            <!-- En-tête : photo modifiable, nom, email, rôle -->
+            <header class="flex flex-col items-center gap-2 pt-2 text-center">
+                <UploadAvatar :key="user?.id" :user-avatar="user?.avatar" @avatarSaved="onAvatarSaved" />
+                <h2 class="flex items-center justify-center gap-1.5 text-xl font-bold">
+                    <UserNameWithGrade :user="headerUser" />
+                </h2>
+                <p class="break-all text-sm text-text-muted">{{ user?.email || "Email non renseigné" }}</p>
+                <span v-if="user?.role === 2" class="ui-chip bg-accent/15 text-accent">Super admin</span>
+                <span v-else-if="user?.role === 1" class="ui-chip bg-accent/15 text-accent">Admin</span>
+            </header>
 
-                <!-- Col droite: détails -->
-                <div class="md:col-span-2 p-6 md:p-8">
-                    <!-- Détails principaux -->
-                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                        <!-- Prénom -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">Prénom</dt>
-                            <dd class="mt-1 text-sm text-white">
-                                <template v-if="isAdmin">
-                                    <input type="text" v-model.trim="localUser.firstname" placeholder="Non Renseigné"
-                                        class="w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60" />
-                                </template>
-                                <template v-else>
-                                    {{ user?.firstname || "Non Renseigné" }}
-                                </template>
-                            </dd>
-                        </div>
-
-                        <!-- Nom -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">Nom</dt>
-                            <dd class="mt-1 text-sm text-white">
-                                <template v-if="isAdmin">
-                                    <input type="text" v-model.trim="localUser.name" placeholder="Non Renseigné"
-                                        class="w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60" />
-                                </template>
-                                <template v-else>
-                                    {{ user?.name || "Non Renseigné" }}
-                                </template>
-                            </dd>
-                        </div>
-
-                        <!-- Date de naissance -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Date de naissance
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                <template v-if="isAdmin">
-                                    <input id="birthday" type="date" :max="todayISO" v-model="localUser.birthday"
-                                        class="w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60" />
-                                    <p v-if="localUser.birthday" class="mt-1 text-xs text-white/80">
-                                        {{ formatBirthday(localUser.birthday) }}
-                                    </p>
-                                    <p v-else class="mt-1 text-xs text-white/80">Non Renseigné</p>
-                                </template>
-                                <template v-else>
-                                    {{ formatBirthday(user?.birthday) }}
-                                </template>
-                            </dd>
-                        </div>
-
-                        <!-- Sexe -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">Sexe</dt>
-                            <dd class="mt-1 text-sm text-white">
-                                <div class="flex gap-2" role="radiogroup" aria-label="Sexe">
-                                    <button type="button" role="radio" :aria-checked="localUser.gender === true"
-                                        @click="localUser.gender = true"
-                                        :class="localUser.gender === true ? 'bg-white text-blue-700' : 'bg-white/10 text-white'"
-                                        class="min-h-11 flex-1 rounded-md border border-white/40 px-3 font-medium">
-                                        Homme
-                                    </button>
-                                    <button type="button" role="radio" :aria-checked="localUser.gender === false"
-                                        @click="localUser.gender = false"
-                                        :class="localUser.gender === false ? 'bg-white text-pink-700' : 'bg-white/10 text-white'"
-                                        class="min-h-11 flex-1 rounded-md border border-white/40 px-3 font-medium">
-                                        Femme
-                                    </button>
-                                </div>
-                            </dd>
-                        </div>
-
-                        <!-- Poids -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">Poids</dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.weight ? (user.weight + ' Kg') : "Non Renseigné" }}
-                            </dd>
-                        </div>
-
-                        <!-- Téléphone -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">Téléphone</dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.tel_num || "Non Renseigné" }}
-                            </dd>
-                        </div>
-
-                        <!-- Téléphone médical -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Téléphone médical
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.tel_medic || "Non Renseigné" }}
-                            </dd>
-                        </div>
-
-                        <!-- Téléphone d'urgence -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Téléphone d'urgence
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.tel_emergency || "Non Renseigné" }}
-                            </dd>
-                        </div>
-
-                        <!-- Fin de paiement (affichage) -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Fin de paiement
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.date_end_pay ? formatDate(user.date_end_pay) : "Non Renseigné" }}
-                            </dd>
-                        </div>
-
-                        <!-- Dernière connexion -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Dernière connexion
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.last_login_at ? formatDate(user.last_login_at) : "Jamais" }}
-                            </dd>
-                        </div>
-
-                        <!-- Dernière inscription à un cours -->
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-white">
-                                Dernière inscription à un cours
-                            </dt>
-                            <dd class="mt-1 text-sm text-white">
-                                {{ user?.last_course_registration_at ? formatDate(user.last_course_registration_at) : "Jamais" }}
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <!-- Séparateur -->
-                    <div class="my-6 h-px bg-linear-to-r from-transparent via-slate-200 to-transparent"></div>
-
-                    <!-- Licences (éditables — réservé aux administrateurs) -->
-                    <LicenseEditor
-                        v-if="user?.id"
-                        :key="user.id"
-                        :userId="user.id"
-                        :baseUrl="baseUrl"
-                        :licenses="licensesForDisplay"
-                        @saved="$emit('licenses-saved')"
-                    />
-                    <p v-if="licensesLoading" class="mt-2 text-sm text-white">Chargement…</p>
-                    <p v-if="licensesError" class="mt-2 text-sm text-red-300">
-                        {{ licensesError }}
-                    </p>
-
-                    <!-- Grade / formation FMMAF — uniquement si licencié FMMAF -->
-                    <div v-if="user?.hasFmmafLicense" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="grade" class="block text-xs font-semibold tracking-wide text-white">Grade</label>
-                            <select id="grade" v-model="localUser.grade"
-                                class="mt-1 w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white focus:outline-hidden focus:ring-2 focus:ring-white/60">
-                                <option v-for="g in gradeValues" :key="g" :value="g">{{ gradeLabel(g) }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="formation" class="block text-xs font-semibold tracking-wide text-white">Formation</label>
-                            <select id="formation" v-model="localUser.formation"
-                                class="mt-1 w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white focus:outline-hidden focus:ring-2 focus:ring-white/60">
-                                <option v-for="f in formationValues" :key="f" :value="f">{{ formationLabel(f) }}</option>
-                            </select>
-                        </div>
+            <!-- Identité (modifiable par les admins) -->
+            <section class="flex flex-col gap-3">
+                <h3 class="section-title">Identité</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="eu-firstname" class="ui-label">Prénom</label>
+                        <input id="eu-firstname" v-model.trim="localUser.firstname" type="text" class="ui-input" />
                     </div>
-
-                    <!-- Séparateur -->
-                    <div class="my-6 h-px bg-linear-to-r from-transparent via-slate-200 to-transparent"></div>
-
-                    <!-- Actions + champs éditables (paiement) -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label for="datePayment" class="block text-xs font-semibold tracking-wide text-white">Date
-                                de
-                                paiement</label>
-                            <input id="datePayment" type="date" v-model="localUser.date_payment"
-                                class="mt-1 w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60" />
-                            <span v-if="!localUser.date_payment" class="text-xs text-white/80">
-                                Aucun paiement en cours
-                            </span>
-                        </div>
-
-                        <div>
-                            <label for="dateEndPay" class="block text-xs font-semibold tracking-wide text-white">Date de
-                                fin de
-                                paiement</label>
-                            <input id="dateEndPay" type="date" v-model="localUser.date_end_pay"
-                                class="mt-1 w-full rounded-md border border-white/40 bg-white/10 px-3 py-2 text-white placeholder-white/60 focus:outline-hidden focus:ring-2 focus:ring-white/60" />
-                            <span v-if="!localUser.date_end_pay" class="text-xs text-white/80">
-                                Aucun paiement en cours
-                            </span>
-                        </div>
+                    <div>
+                        <label for="eu-name" class="ui-label">Nom</label>
+                        <input id="eu-name" v-model.trim="localUser.name" type="text" class="ui-input" />
                     </div>
                 </div>
+                <div>
+                    <label for="eu-birthday" class="ui-label">
+                        Date de naissance
+                        <span v-if="localUser.birthday" class="font-normal text-text-muted">· {{ ageLabel }}</span>
+                    </label>
+                    <input id="eu-birthday" v-model="localUser.birthday" type="date" :max="todayISO" class="ui-input" />
+                </div>
+                <div>
+                    <span class="ui-label" id="eu-gender">Sexe</span>
+                    <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="eu-gender">
+                        <button type="button" role="radio" :aria-checked="localUser.gender === true"
+                            class="ui-btn border" :class="localUser.gender === true ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface'"
+                            @click="localUser.gender = true">Homme</button>
+                        <button type="button" role="radio" :aria-checked="localUser.gender === false"
+                            class="ui-btn border" :class="localUser.gender === false ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-surface'"
+                            @click="localUser.gender = false">Femme</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cotisation -->
+            <section class="flex flex-col gap-3">
+                <h3 class="section-title">
+                    Cotisation
+                    <span v-if="paymentLate" class="ui-chip bg-red-600/15 normal-case tracking-normal text-red-700 dark:text-red-300">expirée</span>
+                    <span v-else class="ui-chip bg-green-600/15 normal-case tracking-normal text-green-800 dark:text-green-300">à jour</span>
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="eu-paid" class="ui-label">Payée le</label>
+                        <input id="eu-paid" v-model="localUser.date_payment" type="date" class="ui-input" />
+                    </div>
+                    <div>
+                        <label for="eu-paid-end" class="ui-label">Valable jusqu'au</label>
+                        <input id="eu-paid-end" v-model="localUser.date_end_pay" type="date" class="ui-input" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Licences (enregistrées à part) -->
+            <section class="flex flex-col gap-2">
+                <LicenseEditor v-if="user?.id" :key="user.id" :userId="user.id" :baseUrl="baseUrl"
+                    :licenses="licensesForDisplay" @saved="$emit('licenses-saved')" />
+                <p v-if="licensesLoading" class="text-sm text-text-muted">Chargement…</p>
+                <p v-if="licensesError" class="text-sm text-red-600">{{ licensesError }}</p>
+            </section>
+
+            <!-- Grade / formation FMMAF — uniquement si licencié FMMAF -->
+            <section v-if="user?.hasFmmafLicense" class="flex flex-col gap-3">
+                <h3 class="section-title">FMMAF</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="grade" class="ui-label">Grade</label>
+                        <select id="grade" v-model="localUser.grade" class="ui-input">
+                            <option v-for="g in gradeValues" :key="g" :value="g">{{ gradeLabel(g) }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="formation" class="ui-label">Formation</label>
+                        <select id="formation" v-model="localUser.formation" class="ui-input">
+                            <option v-for="f in formationValues" :key="f" :value="f">{{ formationLabel(f) }}</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Coordonnées (lecture seule, renseignées par le membre) -->
+            <section>
+                <h3 class="section-title mb-2">Coordonnées</h3>
+                <dl class="divide-y divide-border rounded-xl border border-border">
+                    <div v-for="row in contactRows" :key="row.label" class="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+                        <dt class="text-sm text-text-muted">{{ row.label }}</dt>
+                        <dd class="text-right text-sm font-semibold">
+                            <a v-if="row.tel" :href="`tel:${row.tel}`" class="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline">
+                                <Icon name="ph:phone" aria-hidden="true" />{{ row.value }}
+                            </a>
+                            <template v-else>{{ row.value }}</template>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Activité -->
+            <section>
+                <h3 class="section-title mb-2">Activité</h3>
+                <dl class="divide-y divide-border rounded-xl border border-border">
+                    <div class="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+                        <dt class="text-sm text-text-muted">Dernière connexion</dt>
+                        <dd class="text-sm font-semibold">{{ user?.last_login_at ? formatDate(user.last_login_at) : "Jamais" }}</dd>
+                    </div>
+                    <div class="flex min-h-11 items-center justify-between gap-3 px-3 py-2">
+                        <dt class="text-sm text-text-muted">Dernière inscription à un cours</dt>
+                        <dd class="text-sm font-semibold">{{ user?.last_course_registration_at ? formatDate(user.last_course_registration_at) : "Jamais" }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Fiabilité (avertissements, pénalité) -->
+            <ReliabilityCard title="Fiabilité" :report="reliability" :loading="reliabilityLoading" :show-rules="false" />
+
+            <!-- Droits délégués : Super Admin uniquement -->
+            <section v-if="getUserRole() === 2" class="flex flex-col gap-2">
+                <h3 class="section-title">Droits</h3>
+                <label class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <span>
+                        <span class="block font-semibold">Peut signaler les absences</span>
+                        <span class="block text-xs text-text-muted">
+                            Donne accès à la page « Absences » pour donner un avertissement aux inscrits non venus.
+                        </span>
+                    </span>
+                    <input type="checkbox" class="h-6 w-6 shrink-0 accent-blue-600" :checked="!!user?.can_mark_absence"
+                        :disabled="permissionSaving" @change="toggleAbsencePermission($event.target.checked)" />
+                </label>
+                <label class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <span>
+                        <span class="block font-semibold">Peut gérer le tutoriel</span>
+                        <span class="block text-xs text-text-muted">
+                            Ajouter, modifier et classer les techniques et catégories du tutoriel. Aucun autre droit.
+                        </span>
+                    </span>
+                    <input type="checkbox" class="h-6 w-6 shrink-0 accent-blue-600" :checked="!!user?.can_edit_tutorials"
+                        :disabled="permissionSaving" @change="toggleTutorialPermission($event.target.checked)" />
+                </label>
+                <p v-if="permissionError" class="text-sm text-red-600">{{ permissionError }}</p>
+                <button v-if="user?.role != 2" type="button" class="ui-btn ui-btn-secondary"
+                    @click="toggleUserRole(user.id)">
+                    <Icon :name="user?.role === 0 ? 'ph:shield-plus' : 'ph:shield-slash'" aria-hidden="true" />
+                    {{ user?.role === 0 ? "Passer admin" : "Retirer les droits admin" }}
+                </button>
+            </section>
+
+            <button v-if="getUserRole() === 2" type="button" class="ui-btn text-red-600 hover:bg-red-600/10 dark:text-red-400"
+                @click="confirmDelete">
+                <Icon name="ph:trash" aria-hidden="true" /> Supprimer ce compte
+            </button>
+
+            <!-- Enregistrer : toujours à portée de pouce -->
+            <div class="sticky bottom-0 -mx-5 -mb-5 border-t border-border bg-surface p-3"
+                style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))">
+                <button type="button" class="ui-btn ui-btn-primary w-full" @click="emitUpdate">
+                    <Icon name="ph:floppy-disk" aria-hidden="true" /> Enregistrer
+                </button>
             </div>
-        </div>
-
-        <!-- Fiabilité (avertissements, pénalité) -->
-        <ReliabilityCard class="mt-6" title="Fiabilité" :report="reliability" :loading="reliabilityLoading"
-            :show-rules="false" />
-
-        <!-- Délégation du droit de signaler les absences : Super Admin uniquement -->
-        <label v-if="getUserRole() === 2"
-            class="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
-            <span>
-                <span class="block font-semibold">Peut signaler les absences</span>
-                <span class="block text-xs text-text-muted">
-                    Donne accès à la page « Absences » pour donner un avertissement aux inscrits non venus.
-                </span>
-            </span>
-            <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_mark_absence"
-                :disabled="permissionSaving" @change="toggleAbsencePermission($event.target.checked)" />
-        </label>
-        <!-- Délégation du droit de gérer le tutoriel : Super Admin uniquement -->
-        <label v-if="getUserRole() === 2"
-            class="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
-            <span>
-                <span class="block font-semibold">Peut gérer le tutoriel</span>
-                <span class="block text-xs text-text-muted">
-                    Ajouter, modifier et classer les techniques et catégories du tutoriel. Aucun autre droit.
-                </span>
-            </span>
-            <input type="checkbox" class="h-6 w-6 accent-blue-600" :checked="!!user?.can_edit_tutorials"
-                :disabled="permissionSaving" @change="toggleTutorialPermission($event.target.checked)" />
-        </label>
-        <p v-if="permissionError" class="mt-2 text-sm text-red-600">{{ permissionError }}</p>
-
-        <!-- Boutons d'action -->
-        <div class="mt-6 flex flex-wrap gap-3 justify-center">
-            <button @click="emitUpdate" class="px-4 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white">
-                Enregistrer
-            </button>
-
-            <button v-if="getUserRole() === 2" @click="$emit('delete-user', user)"
-                class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white">
-                Supprimer Utilisateur
-            </button>
-
-            <button v-if="getUserRole() === 2 && user?.role != 2" @click="toggleUserRole(user.id)" :class="user?.role === 0
-                ? 'bg-blue-500 hover:bg-blue-600'
-                : 'bg-yellow-500 hover:bg-yellow-600'
-                " class="px-4 py-2 rounded-lg text-white">
-                {{ user?.role === 0 ? "Passer Admin" : "Révoquer les droits Admin" }}
-            </button>
         </div>
     </TheModal>
 </template>
@@ -292,25 +182,6 @@ export default {
     name: "EditUserModal",
     components: {
         TheModal,
-        Avatar: {
-            name: "Avatar",
-            props: { src: String, gender: Boolean },
-            template: `
-      <div class="relative w-24 h-24 rounded-full overflow-hidden ring-2 ring-white/60">
-        <img v-if="src" :src="src" alt="Avatar" class="w-full h-full object-cover" />
-        <div v-else class="w-full h-full bg-white/20 flex items-center justify-center">
-          <svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 24 24" class="text-white/90">
-            <path fill="currentColor" d="M11.5 14c4.14 0 7.5 1.57 7.5 3.5V20H4v-2.5c0-1.93 3.36-3.5 7.5-3.5M11.5 5A3.5 3.5 0 0 1 15 8.5A3.5 3.5 0 0 1 11.5 12A3.5 3.5 0 0 1 8 8.5A3.5 3.5 0 0 1 11.5 5"/>
-          </svg>
-        </div>
-        <span
-          class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center"
-          :class="gender ? 'bg-blue-300' : 'bg-pink-300'">
-          <svg v-if="gender" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="18" height="18"><path fill="currentColor" d="M228 36h-40a12 12 0 0 0 0 24h11l-22.1 22.11A68 68 0 1 0 164 92.67L186.73 70H196v12a12 12 0 0 0 24 0V40a12 12 0 0 0-12-12m-92 140a44 44 0 1 1 44-44a44.05 44.05 0 0 1-44 44"/></svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="18" height="18"><path fill="currentColor" d="M237.46 74.51a12 12 0 1 0-19.92 13.32a56 56 0 1 1-23.6-22.66a12 12 0 1 0 11-21.48A80 80 0 1 0 196 187.59V208h20a12 12 0 0 0 0-24h-8v-4.41a79.56 79.56 0 0 0 29.46-105.08"/></svg>
-        </span>
-      </div>`,
-        },
     },
     props: {
         isOpen: { type: Boolean, required: true },
@@ -371,8 +242,29 @@ export default {
         },
     },
     computed: {
-        isAdmin() {
-            return true;
+        todayISO() {
+            return this.toInputDate(new Date());
+        },
+        ageLabel() {
+            const b = new Date(this.localUser.birthday);
+            if (isNaN(b)) return "";
+            const now = new Date();
+            let age = now.getFullYear() - b.getFullYear();
+            if (now < new Date(now.getFullYear(), b.getMonth(), b.getDate())) age--;
+            return `${age} ans`;
+        },
+        paymentLate() {
+            const end = this.localUser.date_end_pay;
+            return !end || new Date(end) < new Date(this.toInputDate(new Date()));
+        },
+        contactRows() {
+            const u = this.user || {};
+            return [
+                { label: "Téléphone", value: u.tel_num || "—", tel: u.tel_num },
+                { label: "Téléphone d'urgence", value: u.tel_emergency || "—", tel: u.tel_emergency },
+                { label: "Téléphone médical", value: u.tel_medic || "—", tel: u.tel_medic },
+                { label: "Poids", value: u.weight ? `${u.weight} kg` : "—" },
+            ];
         },
         licensesForDisplay() {
             // attends un tableau d’objets { id, number_plain, federation: { code } }
@@ -488,6 +380,12 @@ export default {
                 return null;
             }
         },
+        confirmDelete() {
+            const label = [this.user?.firstname, this.user?.name].filter(Boolean).join(" ") || this.user?.email;
+            if (window.confirm(`Supprimer définitivement le compte de ${label} ? Cette action est irréversible.`)) {
+                this.$emit("delete-user", this.user);
+            }
+        },
         toggleUserRole(userId) {
             const newRole = this.user?.role === 0 ? 1 : 0;
             this.$emit("change-role", userId, newRole);
@@ -504,17 +402,9 @@ export default {
 </script>
 
 <style scoped>
-input[type="date"],
-input[type="time"] {
-    max-width: 100%;
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    -webkit-appearance: none;
-    appearance: none;
-    display: block;
-    height: 42px;
-    line-height: normal;
-    filter: brightness(0) invert(1);
+@reference "../assets/main.css";
+
+.section-title {
+    @apply flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted;
 }
 </style>

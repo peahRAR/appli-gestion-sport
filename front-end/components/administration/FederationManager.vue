@@ -1,154 +1,68 @@
 <template>
   <div>
-    <h2 class="text-xl font-semibold mb-4">Gestion des Fédérations</h2>
+    <p v-if="error" class="mb-3 rounded-lg bg-red-600/10 p-3 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
+    <p v-if="loading && feds.length === 0" class="py-4 text-center text-sm text-text-muted">Chargement…</p>
+    <p v-else-if="feds.length === 0" class="py-4 text-center text-sm text-text-muted">Aucune fédération.</p>
 
-    <!-- Alerts -->
-    <p v-if="error" class="mb-3 text-red-600">{{ error }}</p>
-    <p v-if="success" class="mb-3 text-green-700">{{ success }}</p>
-
-    <!-- Tableau -->
-    <table class="w-full border-collapse mb-4">
-      <thead>
-        <tr>
-          <th class="text-center">Code</th>
-          <th class="text-center">Nom</th>
-          <th class="text-center">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-if="loading">
-          <td colspan="3" class="text-center py-4">Chargement…</td>
-        </tr>
-
-        <tr v-for="f in feds" :key="f.id">
-          <td class="text-center font-mono">{{ f.code }}</td>
-          <td class="text-center">
-            <div v-if="editingId === f.id" class="flex justify-center">
-              <input
-                v-model="editName"
-                type="text"
-                class="w-full max-w-64 rounded-sm border border-border-strong bg-surface text-text px-3 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                placeholder="Nom de la fédération"
-              />
-            </div>
-            <span v-else>{{ f.name }}</span>
-          </td>
-          <td class="text-center">
-            <div v-if="editingId === f.id" class="flex flex-wrap items-center justify-center gap-2">
-              <button
-                class="bg-indigo-600 text-white px-3 py-1 rounded-sm hover:bg-indigo-500 disabled:opacity-50"
-                :disabled="loading || !editName.trim()"
-                @click="saveEdit(f)"
-              >
-                Enregistrer
-              </button>
-              <button
-                class="px-3 py-1 rounded-sm border border-border-strong hover:bg-surface-2"
-                :disabled="loading"
-                @click="cancelEdit"
-              >
-                Annuler
-              </button>
-            </div>
-            <div v-else class="flex items-center justify-center gap-2">
-              <button
-                class="p-2 rounded-sm border border-border-strong hover:bg-surface-2"
-                :disabled="loading"
-                aria-label="Modifier" title="Modifier"
-                @click="startEdit(f)"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-                  <path fill="currentColor"
-                    d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zm17.71-10.04a1 1 0 0 0 0-1.42l-2.5-2.5a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75z" />
-                </svg>
-              </button>
-              <button
-                class="p-2 rounded-sm border border-red-200 text-red-600 hover:bg-red-50"
-                :disabled="loading"
-                aria-label="Supprimer" title="Supprimer"
-                @click="askDelete(f)"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-                  <path fill="currentColor"
-                    d="M9 3v1H4v2h16V4h-5V3zM6 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8z" />
-                </svg>
-              </button>
-            </div>
-          </td>
-        </tr>
-
-        <tr v-if="!loading && feds.length === 0">
-          <td colspan="3" class="text-center py-4 text-text-muted">
-            Aucune fédération.
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- Formulaire création -->
-    <div class="rounded-xl border border-border p-4">
-      <h3 class="text-sm font-semibold mb-3">Ajouter une fédération</h3>
-      <form class="flex flex-col md:flex-row gap-3" @submit.prevent="createFed">
-        <div class="flex-1">
-          <label class="block text-xs font-medium text-text-muted mb-1">Code (unique, ex: FSGT)</label>
-          <input
-            v-model="createForm.code"
-            type="text"
-            class="w-full rounded-sm border border-border-strong bg-surface text-text px-3 py-2 text-sm uppercase tracking-wider focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            maxlength="16"
-            @input="createForm.code = createForm.code.toUpperCase().replace(/\s+/g,'')"
-            placeholder="FMMAF"
-            required
-          />
-        </div>
-        <div class="flex-1">
-          <label class="block text-xs font-medium text-text-muted mb-1">Nom</label>
-          <input
-            v-model="createForm.name"
-            type="text"
-            class="w-full rounded-sm border border-border-strong bg-surface text-text px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            placeholder="Fédération Française de MMA"
-            required
-          />
-        </div>
-        <div class="md:self-end">
-          <button
-            class="w-full md:w-auto bg-indigo-600 text-white px-4 py-2 rounded-sm hover:bg-indigo-500 disabled:opacity-50"
-            :disabled="loading || !createForm.code.trim() || !createForm.name.trim()"
-            type="submit"
-          >
-            Créer
+    <ul class="flex flex-col gap-2">
+      <li v-for="f in feds" :key="f.id" class="rounded-xl border border-border p-3">
+        <form v-if="editingId === f.id" class="flex flex-col gap-2" @submit.prevent="saveEdit(f)">
+          <label :for="`fed-name-${f.id}`" class="ui-label">Nom de {{ f.code }}</label>
+          <input :id="`fed-name-${f.id}`" v-model="editName" type="text" class="ui-input" />
+          <div class="flex gap-2">
+            <button type="button" class="ui-btn ui-btn-secondary flex-1" :disabled="loading" @click="cancelEdit">Annuler</button>
+            <button type="submit" class="ui-btn ui-btn-primary flex-1" :disabled="loading || !editName.trim()">Enregistrer</button>
+          </div>
+        </form>
+        <div v-else class="flex items-center gap-2">
+          <span class="ui-chip shrink-0 bg-bg font-mono text-text">{{ f.code }}</span>
+          <span class="min-w-0 flex-1 text-sm">{{ f.name }}</span>
+          <button type="button" class="ui-icon-btn" :disabled="loading" :aria-label="`Modifier ${f.code}`" @click="startEdit(f)">
+            <Icon name="ph:pencil-simple" class="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button type="button" class="ui-icon-btn ui-icon-btn-danger" :disabled="loading" :aria-label="`Supprimer ${f.code}`"
+            @click="askDelete(f)">
+            <Icon name="ph:trash" class="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
+      </li>
+    </ul>
+
+    <details class="mt-3 rounded-xl border border-border">
+      <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-semibold">
+        <Icon name="ph:plus" aria-hidden="true" /> Ajouter une fédération
+      </summary>
+      <form class="flex flex-col gap-3 px-3 pb-3" @submit.prevent="createFed">
+        <div>
+          <label for="fed-code" class="ui-label">Code (unique, ex. FSGT)</label>
+          <input id="fed-code" v-model="createForm.code" type="text" maxlength="16" required class="ui-input uppercase tracking-wider"
+            placeholder="FMMAF" @input="createForm.code = createForm.code.toUpperCase().replace(/\s+/g, '')" />
+        </div>
+        <div>
+          <label for="fed-name" class="ui-label">Nom</label>
+          <input id="fed-name" v-model="createForm.name" type="text" required class="ui-input"
+            placeholder="Fédération Française de MMA" />
+        </div>
+        <button type="submit" class="ui-btn ui-btn-primary"
+          :disabled="loading || !createForm.code.trim() || !createForm.name.trim()">Créer</button>
       </form>
-    </div>
+    </details>
 
-    <!-- Modal confirmation suppression -->
-    <div v-if="confirmTarget" class="fixed inset-0 bg-black/40 flex items-center justify-center p-4">
-      <div class="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl">
-        <h4 class="text-base font-semibold">Supprimer la fédération</h4>
-        <p class="mt-2 text-sm text-text-muted">
-          Confirmer la suppression de
-          <span class="font-medium">{{ confirmTarget.name }}</span> ({{ confirmTarget.code }}) ?
-        </p>
-        <div class="mt-4 flex justify-end gap-2">
-          <button class="px-3 py-1.5 rounded-sm border border-border-strong hover:bg-surface-2"
-                  :disabled="loading"
-                  @click="confirmTarget = null">
-            Annuler
-          </button>
-          <button class="px-3 py-1.5 rounded-sm bg-red-600 text-white hover:bg-red-500 disabled:opacity-50"
-                  :disabled="loading"
-                  @click="doDelete">
-            Supprimer
-          </button>
+    <TheModal :isOpen="!!confirmTarget" title="Supprimer la fédération ?" @close="confirmTarget = null">
+      <div v-if="confirmTarget" class="space-y-4 text-sm">
+        <p><strong>{{ confirmTarget.name }}</strong> ({{ confirmTarget.code }}) sera supprimée.</p>
+        <div class="flex gap-2">
+          <button type="button" class="ui-btn ui-btn-secondary flex-1" :disabled="loading" @click="confirmTarget = null">Annuler</button>
+          <button type="button" class="ui-btn ui-btn-danger flex-1" :disabled="loading" @click="doDelete">Supprimer</button>
         </div>
       </div>
-    </div>
+    </TheModal>
   </div>
 </template>
 
 <script>
+import { useToast } from '~/composables/useToast'
+
 export default {
   name: 'FederationsManager',
   props: {
@@ -218,7 +132,7 @@ export default {
         // MAJ locale
         const idx = this.feds.findIndex(x => x.id === f.id)
         if (idx >= 0) this.feds[idx] = { ...f, name: this.editName }
-        this.success = 'Fédération mise à jour.'
+        useToast().show('Fédération mise à jour.')
         this.cancelEdit()
       } catch (e) {
         this.error = e?.message || 'Échec de la mise à jour'
@@ -247,7 +161,7 @@ export default {
           throw new Error(msg || 'Échec de la suppression')
         }
         this.feds = this.feds.filter(x => x.id !== f.id)
-        this.success = 'Fédération supprimée.'
+        useToast().show('Fédération supprimée.')
       } catch (e) {
         this.error = e?.message || 'Échec de la suppression'
       } finally {
@@ -285,7 +199,7 @@ export default {
         }
         const created = await res.json()
         this.feds.unshift(created)
-        this.success = 'Fédération créée.'
+        useToast().show('Fédération créée.')
         this.createForm = { code: '', name: '' }
       } catch (e) {
         this.error = e?.message || 'Échec de la création'
@@ -299,10 +213,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-@reference "../../assets/main.css";
-
-th, td { @apply border text-center border-solid border-border p-2 sm:p-3; }
-th { @apply bg-surface-2; }
-</style>
